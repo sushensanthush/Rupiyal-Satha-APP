@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.local.TransactionEntity
+import com.example.data.local.UserProfileEntity
 import com.example.data.model.ThemePreference
 import com.example.ui.FinanceViewModel
 import com.example.ui.MessageKey
@@ -61,6 +63,9 @@ import com.example.ui.UiEvent
 import com.example.ui.components.CurrencyPickerDialog
 import com.example.ui.components.FloatingPillBottomBar
 import com.example.ui.components.LanguagePickerDialog
+import com.example.ui.components.ProfileEditorDialog
+import com.example.ui.components.ProfilePickerDialog
+import com.example.ui.components.ProfileSwitcherStrip
 import com.example.ui.components.RupiyalSathaTopBar
 import com.example.ui.i18n.AppStrings
 import com.example.ui.i18n.LocalAppStrings
@@ -122,6 +127,9 @@ fun RupiyalSathaApp(
     var showGuide by remember { mutableStateOf(false) }
     var showCurrencyPicker by remember { mutableStateOf(false) }
     var showLanguagePicker by remember { mutableStateOf(false) }
+    var showProfilePicker by remember { mutableStateOf(false) }
+    var showProfileEditor by remember { mutableStateOf(false) }
+    var editingProfile by remember { mutableStateOf<UserProfileEntity?>(null) }
     var showEditorSheet by remember { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<TransactionEntity?>(null) }
 
@@ -260,6 +268,7 @@ fun RupiyalSathaApp(
                         uiState = uiState,
                         onBack = { showSettings = false },
                         onOpenLanguagePicker = { showLanguagePicker = true },
+                        onOpenProfilePicker = { showProfilePicker = true },
                         onSelectTheme = viewModel::setThemePreference,
                         onOpenCurrencyPicker = { showCurrencyPicker = true },
                         onOpenGuide = {
@@ -358,61 +367,74 @@ fun RupiyalSathaApp(
                                     }
                                 }
 
-                                when (currentDestination) {
-                                    MainDestination.HOME -> DashboardScreen(
-                                        uiState = uiState,
-                                        onSelectTimeframe = viewModel::setTimeframe,
-                                        onStepPeriod = viewModel::stepPeriod,
-                                        onResetToday = viewModel::resetToToday,
-                                        onEditTransaction = { tx ->
-                                            editingTransaction = tx
-                                            showEditorSheet = true
+                                Column(modifier = Modifier.weight(1f)) {
+                                    ProfileSwitcherStrip(
+                                        profiles = uiState.userProfiles,
+                                        activeProfileId = uiState.activeProfileId,
+                                        onSelectProfile = viewModel::setActiveProfile,
+                                        onAddProfileClick = {
+                                            editingProfile = null
+                                            showProfileEditor = true
                                         },
-                                        onViewAllTransactions = { currentDestination = MainDestination.LEDGER },
-                                        onOpenBudgets = { currentDestination = MainDestination.PLAN },
-                                        onLogRecurringNow = viewModel::logRecurringNow
+                                        onManageProfilesClick = { showProfilePicker = true }
                                     )
 
-                                    MainDestination.LEDGER -> LedgerScreen(
-                                        uiState = uiState,
-                                        onSelectTimeframe = viewModel::setTimeframe,
-                                        onStepPeriod = viewModel::stepPeriod,
-                                        onResetToday = viewModel::resetToToday,
-                                        onSearchQueryChange = viewModel::setSearchQuery,
-                                        onSelectTypeFilter = viewModel::setLedgerTypeFilter,
-                                        onSelectCategoryFilter = viewModel::setLedgerCategoryFilter,
-                                        onClearFilters = viewModel::clearLedgerFilters,
-                                        onEditTransaction = { tx ->
-                                            editingTransaction = tx
-                                            showEditorSheet = true
-                                        },
-                                        onDeleteTransaction = viewModel::deleteTransaction
-                                    )
+                                    when (currentDestination) {
+                                        MainDestination.HOME -> DashboardScreen(
+                                            uiState = uiState,
+                                            onSelectTimeframe = viewModel::setTimeframe,
+                                            onStepPeriod = viewModel::stepPeriod,
+                                            onResetToday = viewModel::resetToToday,
+                                            onEditTransaction = { tx ->
+                                                editingTransaction = tx
+                                                showEditorSheet = true
+                                            },
+                                            onViewAllTransactions = { currentDestination = MainDestination.LEDGER },
+                                            onOpenBudgets = { currentDestination = MainDestination.PLAN },
+                                            onLogRecurringNow = viewModel::logRecurringNow
+                                        )
 
-                                    MainDestination.ANALYTICS -> AnalyticsScreen(
-                                        uiState = uiState,
-                                        onSelectTimeframe = viewModel::setTimeframe,
-                                        onStepPeriod = viewModel::stepPeriod,
-                                        onResetToday = viewModel::resetToToday
-                                    )
+                                        MainDestination.LEDGER -> LedgerScreen(
+                                            uiState = uiState,
+                                            onSelectTimeframe = viewModel::setTimeframe,
+                                            onStepPeriod = viewModel::stepPeriod,
+                                            onResetToday = viewModel::resetToToday,
+                                            onSearchQueryChange = viewModel::setSearchQuery,
+                                            onSelectTypeFilter = viewModel::setLedgerTypeFilter,
+                                            onSelectCategoryFilter = viewModel::setLedgerCategoryFilter,
+                                            onClearFilters = viewModel::clearLedgerFilters,
+                                            onEditTransaction = { tx ->
+                                                editingTransaction = tx
+                                                showEditorSheet = true
+                                            },
+                                            onDeleteTransaction = viewModel::deleteTransaction
+                                        )
 
-                                    MainDestination.PLAN -> PlanScreen(
-                                        uiState = uiState,
-                                        onSaveBudget = viewModel::saveBudget,
-                                        onDeleteBudget = viewModel::deleteBudget,
-                                        onSaveRecurringRule = viewModel::saveRecurringRule,
-                                        onToggleRecurringActive = viewModel::toggleRecurringRuleActive,
-                                        onDeleteRecurringRule = viewModel::deleteRecurringRule,
-                                        onLogRecurringNow = viewModel::logRecurringNow,
-                                        onSaveSavingsGoal = viewModel::saveSavingsGoal,
-                                        onContributeToSavingsGoal = viewModel::contributeToSavingsGoal,
-                                        onDeleteSavingsGoal = viewModel::deleteSavingsGoal,
-                                        onToggleDailyReminder = viewModel::updateReminderSettings,
-                                        onSendTestReminder = viewModel::sendTestReminder,
-                                        onPermissionNeeded = { msg ->
-                                            coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
-                                        }
-                                    )
+                                        MainDestination.ANALYTICS -> AnalyticsScreen(
+                                            uiState = uiState,
+                                            onSelectTimeframe = viewModel::setTimeframe,
+                                            onStepPeriod = viewModel::stepPeriod,
+                                            onResetToday = viewModel::resetToToday
+                                        )
+
+                                        MainDestination.PLAN -> PlanScreen(
+                                            uiState = uiState,
+                                            onSaveBudget = viewModel::saveBudget,
+                                            onDeleteBudget = viewModel::deleteBudget,
+                                            onSaveRecurringRule = viewModel::saveRecurringRule,
+                                            onToggleRecurringActive = viewModel::toggleRecurringRuleActive,
+                                            onDeleteRecurringRule = viewModel::deleteRecurringRule,
+                                            onLogRecurringNow = viewModel::logRecurringNow,
+                                            onSaveSavingsGoal = viewModel::saveSavingsGoal,
+                                            onContributeToSavingsGoal = viewModel::contributeToSavingsGoal,
+                                            onDeleteSavingsGoal = viewModel::deleteSavingsGoal,
+                                            onToggleDailyReminder = viewModel::updateReminderSettings,
+                                            onSendTestReminder = viewModel::sendTestReminder,
+                                            onPermissionNeeded = { msg ->
+                                                coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -440,12 +462,45 @@ fun RupiyalSathaApp(
                 )
             }
 
+            if (showProfilePicker) {
+                ProfilePickerDialog(
+                    profiles = uiState.userProfiles,
+                    activeProfileId = uiState.activeProfileId,
+                    onSelectProfile = viewModel::setActiveProfile,
+                    onAddProfile = {
+                        showProfilePicker = false
+                        editingProfile = null
+                        showProfileEditor = true
+                    },
+                    onEditProfile = { profile ->
+                        showProfilePicker = false
+                        editingProfile = profile
+                        showProfileEditor = true
+                    },
+                    onDeleteProfile = viewModel::deleteUserProfile,
+                    onDismiss = { showProfilePicker = false }
+                )
+            }
+
+            if (showProfileEditor) {
+                ProfileEditorDialog(
+                    existing = editingProfile,
+                    onSave = viewModel::saveUserProfile,
+                    onDismiss = {
+                        showProfileEditor = false
+                        editingProfile = null
+                    }
+                )
+            }
+
             if (showEditorSheet) {
                 TransactionEditorSheet(
                     existing = editingTransaction,
                     defaultCurrencyCode = uiState.preferences.displayCurrency,
                     ratesLkrPerUnit = uiState.ratesLkrPerUnit,
                     customCategories = uiState.customCategories,
+                    userProfiles = uiState.userProfiles,
+                    activeProfileId = uiState.activeProfileId,
                     onAddCustomCategory = viewModel::addCustomCategory,
                     onDeleteCustomCategory = viewModel::deleteCustomCategory,
                     onSave = viewModel::saveTransaction,

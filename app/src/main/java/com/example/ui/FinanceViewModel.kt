@@ -11,10 +11,13 @@ import com.example.data.local.SavingsGoalEntity
 import com.example.data.local.TransactionEntity
 import com.example.data.local.UserPreferences
 import com.example.data.local.UserPreferencesRepository
+import com.example.data.local.UserProfileEntity
 import com.example.data.model.AppLanguage
 import com.example.data.model.CategoryCatalog
+import com.example.data.model.FamilyRole
 import com.example.data.model.FinanceCategory
 import com.example.data.model.PaymentMethod
+import com.example.data.model.ProfileIds
 import com.example.data.model.RecurringFrequency
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.ThemePreference
@@ -69,6 +72,9 @@ data class BudgetProgressItem(
 data class FinanceUiState(
     val isLoading: Boolean = true,
     val preferences: UserPreferences = UserPreferences(),
+    val userProfiles: List<UserProfileEntity> = emptyList(),
+    val activeProfileId: String = ProfileIds.DEFAULT_ME,
+    val activeProfile: UserProfileEntity? = null,
     val ratesLkrPerUnit: Map<String, Double> = SupportedCurrencies.all.associate { it.code to it.defaultLkrPerUnit },
     val isSyncingRates: Boolean = false,
     val activeTimeframe: TimeframePeriod = TimeframePeriod.MONTHLY,
@@ -123,6 +129,7 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
     private val database = RupiyalSathaDatabase.getInstance(application)
     private val preferencesRepo = UserPreferencesRepository(application)
     private val repository = FinanceRepository(
+        userProfileDao = database.userProfileDao(),
         transactionDao = database.transactionDao(),
         budgetDao = database.budgetDao(),
         recurringRuleDao = database.recurringRuleDao(),
@@ -141,6 +148,7 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         viewModelScope.launch {
+            repository.ensureDefaultProfileSeeded()
             repository.ensureDefaultRatesSeeded()
             preferencesRepo.preferences.collect { prefs ->
                 if (prefs.autoFetchRates) {
@@ -155,6 +163,7 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
     }
 
     val uiState: StateFlow<FinanceUiState> = combine(
+        repository.userProfiles,
         repository.transactions,
         repository.budgets,
         repository.recurringRules,
@@ -166,23 +175,54 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         isSyncingRates
     ) { values ->
         @Suppress("UNCHECKED_CAST")
-        val allTransactions = values[0] as List<TransactionEntity>
+        val userProfiles = values[0] as List<UserProfileEntity>
         @Suppress("UNCHECKED_CAST")
-        val budgets = values[1] as List<BudgetEntity>
+        val allTransactionsRaw = values[1] as List<TransactionEntity>
         @Suppress("UNCHECKED_CAST")
-        val recurringRules = values[2] as List<RecurringRuleEntity>
+        val allBudgets = values[2] as List<BudgetEntity>
         @Suppress("UNCHECKED_CAST")
-        val customCategories = values[3] as List<CustomCategoryEntity>
+        val allRecurringRules = values[3] as List<RecurringRuleEntity>
         @Suppress("UNCHECKED_CAST")
-        val savingsGoals = values[4] as List<SavingsGoalEntity>
+        val customCategories = values[4] as List<CustomCategoryEntity>
         @Suppress("UNCHECKED_CAST")
-        val ratesMap = values[5] as Map<String, Double>
-        val prefs = values[6] as UserPreferences
-        val filter = values[7] as FilterState
-        val syncing = values[8] as Boolean
+        val allSavingsGoals = values[5] as List<SavingsGoalEntity>
+        @Suppress("UNCHECKED_CAST")
+        val ratesMap = values[6] as Map<String, Double>
+        val prefs = values[7] as UserPreferences
+        val filter = values[8] as FilterState
+        val syncing = values[9] as Boolean
+
+        val resolvedActiveProfileId = when {
+            prefs.activeProfileId == ProfileIds.ALL -> ProfileIds.ALL
+            userProfiles.any { it.id == prefs.activeProfileId } -> prefs.activeProfileId
+            else -> userProfiles.firstOrNull()?.id ?: ProfileIds.DEFAULT_ME
+        }
+        val isCombinedView = resolvedActiveProfileId == ProfileIds.ALL
+        val activeProfile = if (isCombinedView) null else userProfiles.firstOrNull { it.id == resolvedActiveProfileId }
+
+        val scopedTransactions = if (isCombinedView) {
+            allTransactionsRaw
+        } else {
+            allTransactionsRaw.filter { it.profileId == resolvedActiveProfileId }
+        }
+        val scopedRecurringRules = if (isCombinedView) {
+            allRecurringRules
+        } else {
+            allRecurringRules.filter { it.profileId == resolvedActiveProfileId }
+        }
+        val scopedSavingsGoals = if (isCombinedView) {
+            allSavingsGoals
+        } else {
+            allSavingsGoals.filter { it.profileId == resolvedActiveProfileId }
+        }
+        val scopedBudgets = if (isCombinedView) {
+            allBudgets
+        } else {
+            allBudgets.filter { it.profileId == resolvedActiveProfileId }
+        }
 
         val (startMs, endMs, daysInWindow) = computePeriodBounds(filter.timeframe, filter.anchorMillis)
-        val periodTransactions = allTransactions.filter { it.timestampMillis in startMs until endMs }
+        val periodTransactions = scopedTransactions.filter { it.timestampMillis in startMs until endMs }
 
         val periodLabel = formatPeriodLabel(filter.timeframe, filter.anchorMillis, prefs.language)
 
@@ -216,7 +256,7 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         val trendBuckets = buildTrendBuckets(
             timeframe = filter.timeframe,
             anchorMillis = filter.anchorMillis,
-            allTransactions = allTransactions,
+            allTransactions = scopedTransactions,
             periodTransactions = periodTransactions,
             language = prefs.language
         )
@@ -231,24 +271,30 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
                 val resolved = CategoryCatalog.byId(tx.categoryId, tx.transactionType, customCategories)
                 val catLocalized = resolved.displayName(prefs.language).lowercase(Locale.getDefault())
                 val catNameEn = resolved.englishName.lowercase(Locale.getDefault())
+                val profileName = userProfiles.firstOrNull { it.id == tx.profileId }?.name?.lowercase(Locale.getDefault()) ?: ""
                 tx.title.lowercase(Locale.getDefault()).contains(query) ||
                     tx.note.lowercase(Locale.getDefault()).contains(query) ||
                     catLocalized.contains(query) ||
-                    catNameEn.contains(query)
+                    catNameEn.contains(query) ||
+                    profileName.contains(query)
             }
             matchesType && matchesCat && matchesQuery
         }
 
         val (monthStart, monthEnd, _) = computePeriodBounds(TimeframePeriod.MONTHLY, filter.anchorMillis)
-        val monthExpenses = allTransactions.filter {
+        val allMonthExpenses = allTransactionsRaw.filter {
             it.timestampMillis in monthStart until monthEnd && it.transactionType == TransactionType.EXPENSE
         }
-        val totalMonthExpense = monthExpenses.sumOf { it.amountInLkr }
-        val budgetProgress = budgets.map { budget ->
-            val spent = if (budget.categoryId == "ALL") {
-                totalMonthExpense
+        val budgetProgress = scopedBudgets.map { budget ->
+            val relevantExpenses = if (budget.profileId == ProfileIds.ALL) {
+                allMonthExpenses
             } else {
-                monthExpenses.filter { it.categoryId == budget.categoryId }.sumOf { it.amountInLkr }
+                allMonthExpenses.filter { it.profileId == budget.profileId }
+            }
+            val spent = if (budget.categoryId == "ALL") {
+                relevantExpenses.sumOf { it.amountInLkr }
+            } else {
+                relevantExpenses.filter { it.categoryId == budget.categoryId }.sumOf { it.amountInLkr }
             }
             val limit = budget.limitInLkr.coerceAtLeast(1.0)
             val fraction = (spent / limit).toFloat()
@@ -274,18 +320,21 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         val alerts = budgetProgress.filter { it.status != BudgetHealthStatus.SAFE }
 
         val now = System.currentTimeMillis()
-        val dueRules = recurringRules.filter { it.isActive && it.nextDueMillis <= now }
+        val dueRules = scopedRecurringRules.filter { it.isActive && it.nextDueMillis <= now }
 
         FinanceUiState(
             isLoading = false,
             preferences = prefs,
+            userProfiles = userProfiles,
+            activeProfileId = resolvedActiveProfileId,
+            activeProfile = activeProfile,
             ratesLkrPerUnit = ratesMap,
             isSyncingRates = syncing,
             activeTimeframe = filter.timeframe,
             anchorTimeMillis = filter.anchorMillis,
             periodLabel = periodLabel,
             periodTransactions = periodTransactions,
-            allTransactions = allTransactions,
+            allTransactions = scopedTransactions,
             filteredLedgerTransactions = filteredLedger,
             searchQuery = filter.searchQuery,
             ledgerTypeFilter = filter.typeFilter,
@@ -299,10 +348,10 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
             trendBuckets = trendBuckets,
             budgetProgress = budgetProgress,
             alertBudgets = alerts,
-            recurringRules = recurringRules,
+            recurringRules = scopedRecurringRules,
             dueRecurringRules = dueRules,
             customCategories = customCategories,
-            savingsGoals = savingsGoals
+            savingsGoals = scopedSavingsGoals
         )
     }.stateIn(
         scope = viewModelScope,
@@ -349,6 +398,53 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         )
     }
 
+    fun setActiveProfile(profileId: String) {
+        viewModelScope.launch {
+            repository.setActiveProfileId(profileId)
+        }
+    }
+
+    fun saveUserProfile(
+        existingId: String? = null,
+        name: String,
+        role: FamilyRole,
+        colorHex: Long
+    ) {
+        viewModelScope.launch {
+            val cleaned = name.trim()
+            if (cleaned.isEmpty()) return@launch
+            val id = existingId ?: "prof_${UUID.randomUUID().toString().take(8)}"
+            repository.upsertUserProfile(
+                UserProfileEntity(
+                    id = id,
+                    name = cleaned,
+                    roleKey = role.key,
+                    colorHex = colorHex
+                )
+            )
+            if (existingId == null) {
+                repository.setActiveProfileId(id)
+            }
+            _events.emit(UiEvent.ShowMessage(MessageKey.SAVED))
+        }
+    }
+
+    fun deleteUserProfile(profileId: String) {
+        viewModelScope.launch {
+            if (profileId == ProfileIds.DEFAULT_ME) return@launch
+            repository.deleteUserProfile(profileId)
+            if (uiState.value.activeProfileId == profileId) {
+                repository.setActiveProfileId(ProfileIds.DEFAULT_ME)
+            }
+            _events.emit(UiEvent.ShowMessage(MessageKey.DELETED))
+        }
+    }
+
+    private fun defaultMutationProfileId(): String {
+        val active = uiState.value.activeProfileId
+        return if (active == ProfileIds.ALL) ProfileIds.DEFAULT_ME else active
+    }
+
     fun saveTransaction(
         existingId: Long = 0L,
         title: String,
@@ -358,11 +454,13 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         categoryId: String,
         paymentMethod: PaymentMethod,
         timestampMillis: Long,
-        note: String
+        note: String,
+        profileId: String = defaultMutationProfileId()
     ) {
         viewModelScope.launch {
             val currentRates = uiState.value.ratesLkrPerUnit
             val lkrAmount = SupportedCurrencies.convertToLkr(originalAmount, currencyCode, currentRates)
+            val resolvedProfileId = if (profileId == ProfileIds.ALL) ProfileIds.DEFAULT_ME else profileId
             val entity = TransactionEntity(
                 id = existingId,
                 title = title.trim(),
@@ -373,7 +471,8 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
                 categoryId = categoryId,
                 paymentMethod = paymentMethod.id,
                 note = note.trim(),
-                timestampMillis = timestampMillis
+                timestampMillis = timestampMillis,
+                profileId = resolvedProfileId
             )
             repository.addOrUpdateTransaction(entity)
             _events.emit(UiEvent.ShowMessage(MessageKey.SAVED))
@@ -413,7 +512,12 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun saveBudget(categoryId: String, limitAmountOriginal: Double, currencyCode: String) {
+    fun saveBudget(
+        categoryId: String,
+        limitAmountOriginal: Double,
+        currencyCode: String,
+        profileId: String = uiState.value.activeProfileId
+    ) {
         viewModelScope.launch {
             val lkrLimit = SupportedCurrencies.convertToLkr(
                 limitAmountOriginal,
@@ -425,16 +529,17 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
                     categoryId = categoryId,
                     limitAmountOriginal = limitAmountOriginal,
                     currencyCode = currencyCode,
-                    limitInLkr = lkrLimit
+                    limitInLkr = lkrLimit,
+                    profileId = profileId
                 )
             )
             _events.emit(UiEvent.ShowMessage(MessageKey.SAVED))
         }
     }
 
-    fun deleteBudget(categoryId: String) {
+    fun deleteBudget(profileId: String, categoryId: String) {
         viewModelScope.launch {
-            repository.deleteBudget(categoryId)
+            repository.deleteBudget(profileId, categoryId)
             _events.emit(UiEvent.ShowMessage(MessageKey.DELETED))
         }
     }
@@ -450,7 +555,8 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         frequency: RecurringFrequency,
         nextDueMillis: Long,
         isActive: Boolean,
-        note: String
+        note: String,
+        profileId: String = defaultMutationProfileId()
     ) {
         viewModelScope.launch {
             val lkrAmount = SupportedCurrencies.convertToLkr(
@@ -458,6 +564,7 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
                 currencyCode,
                 uiState.value.ratesLkrPerUnit
             )
+            val resolvedProfileId = if (profileId == ProfileIds.ALL) ProfileIds.DEFAULT_ME else profileId
             repository.addOrUpdateRecurringRule(
                 RecurringRuleEntity(
                     id = existingId,
@@ -471,7 +578,8 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
                     frequency = frequency.name,
                     nextDueMillis = nextDueMillis,
                     isActive = isActive,
-                    note = note.trim()
+                    note = note.trim(),
+                    profileId = resolvedProfileId
                 )
             )
             _events.emit(UiEvent.ShowMessage(MessageKey.SAVED))
@@ -505,12 +613,14 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         savedAmountOriginal: Double,
         currencyCode: String,
         reminderEnabled: Boolean,
-        note: String
+        note: String,
+        profileId: String = defaultMutationProfileId()
     ) {
         viewModelScope.launch {
             val rates = uiState.value.ratesLkrPerUnit
             val targetLkr = SupportedCurrencies.convertToLkr(targetAmountOriginal, currencyCode, rates)
             val savedLkr = SupportedCurrencies.convertToLkr(savedAmountOriginal, currencyCode, rates)
+            val resolvedProfileId = if (profileId == ProfileIds.ALL) ProfileIds.DEFAULT_ME else profileId
             repository.addOrUpdateSavingsGoal(
                 SavingsGoalEntity(
                     id = existingId,
@@ -521,7 +631,8 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
                     targetInLkr = targetLkr,
                     savedInLkr = savedLkr,
                     reminderEnabled = reminderEnabled,
-                    note = note.trim()
+                    note = note.trim(),
+                    profileId = resolvedProfileId
                 )
             )
             _events.emit(UiEvent.ShowMessage(MessageKey.SAVED))

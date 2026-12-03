@@ -8,9 +8,10 @@ import java.util.Locale
 
 @JsonClass(generateAdapter = true)
 data class RupiyalSathaBackup(
-    val schemaVersion: Int = 2,
+    val schemaVersion: Int = 3,
     val appName: String = "Rupiyal Satha",
     val exportedAtMillis: Long = System.currentTimeMillis(),
+    val userProfiles: List<UserProfileEntity> = emptyList(),
     val transactions: List<TransactionEntity> = emptyList(),
     val budgets: List<BudgetEntity> = emptyList(),
     val recurringRules: List<RecurringRuleEntity> = emptyList(),
@@ -28,16 +29,21 @@ object BackupSerializer {
         adapter.fromJson(json)
     }.getOrNull()
 
-    fun toCsv(transactions: List<TransactionEntity>): String {
+    fun toCsv(
+        transactions: List<TransactionEntity>,
+        profilesById: Map<String, UserProfileEntity> = emptyMap()
+    ): String {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
         val sb = StringBuilder()
-        sb.appendLine("ID,Date,Title,Type,Category,PaymentMethod,OriginalAmount,Currency,AmountLKR,Note")
+        sb.appendLine("ID,Date,Profile,Title,Type,Category,PaymentMethod,OriginalAmount,Currency,AmountLKR,Note")
         transactions.forEach { tx ->
             val dateStr = dateFormat.format(Date(tx.timestampMillis))
+            val profileName = profilesById[tx.profileId]?.name ?: tx.profileId
             sb.appendLine(
                 listOf(
                     tx.id.toString(),
                     escapeCsv(dateStr),
+                    escapeCsv(profileName),
                     escapeCsv(tx.title),
                     escapeCsv(tx.type),
                     escapeCsv(tx.categoryId),

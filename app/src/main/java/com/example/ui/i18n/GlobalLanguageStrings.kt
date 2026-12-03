@@ -167,7 +167,18 @@ fun arabicStrings(): AppStrings = AppStrings(
     msgExportSuccess = "تم التصدير بنجاح",
     msgRestoreSuccess = "تمت الاستعادة",
     msgActionFailed = "تعذر إتمام العملية",
-    msgReminderEnabled = "تم تفعيل التذكيرات اليومية"
+    msgReminderEnabled = "تم تفعيل التذكيرات اليومية",
+    profilesTitle = "ملفات العائلة",
+    allFamilyLabel = "كل العائلة",
+    switchProfileTitle = "اختر فرد العائلة",
+    addProfileAction = "+ إضافة فرد",
+    editProfileTitle = "تعديل الفرد",
+    profileNameLabel = "الاسم",
+    profileNameHint = "مثال: سارة، عمر",
+    profileRoleLabel = "صلة القرابة",
+    profileColorLabel = "لون الشارة",
+    memberLabel = "الملف",
+    deleteProfileConfirm = "حذف هذا الملف؟ سيتم نقل معاملاته بأمان إلى ملف «أنا»."
 )
 
 fun japaneseStrings(): AppStrings = AppStrings(
@@ -335,5 +346,16 @@ fun japaneseStrings(): AppStrings = AppStrings(
     msgExportSuccess = "書き出しが完了しました",
     msgRestoreSuccess = "バックアップを復元しました",
     msgActionFailed = "操作を完了できませんでした",
-    msgReminderEnabled = "毎日のリマインダー通知を有効にしました"
+    msgReminderEnabled = "毎日のリマインダー通知を有効にしました",
+    profilesTitle = "家族プロフィール",
+    allFamilyLabel = "家族全員",
+    switchProfileTitle = "メンバーを切り替え",
+    addProfileAction = "+ メンバー追加",
+    editProfileTitle = "メンバーを編集",
+    profileNameLabel = "名前",
+    profileNameHint = "例: 花子、太郎",
+    profileRoleLabel = "続柄",
+    profileColorLabel = "カラー",
+    memberLabel = "プロフィール",
+    deleteProfileConfirm = "このプロフィールを削除しますか？記録は「自分」に移動されます。"
 )

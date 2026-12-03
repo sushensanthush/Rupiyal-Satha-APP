@@ -2,9 +2,24 @@ package com.example.data.local
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.example.data.model.FamilyRole
+import com.example.data.model.ProfileIds
 import com.example.data.model.RecurringFrequency
 import com.example.data.model.TransactionType
 import com.squareup.moshi.JsonClass
+
+@Entity(tableName = "user_profiles")
+@JsonClass(generateAdapter = true)
+data class UserProfileEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val roleKey: String = FamilyRole.CUSTOM.key,
+    val colorHex: Long = 0xFF102A43L,
+    val createdAtMillis: Long = System.currentTimeMillis()
+) {
+    val familyRole: FamilyRole
+        get() = FamilyRole.fromKey(roleKey)
+}
 
 @Entity(tableName = "transactions")
 @JsonClass(generateAdapter = true)
@@ -19,20 +34,22 @@ data class TransactionEntity(
     val paymentMethod: String,
     val note: String = "",
     val timestampMillis: Long = System.currentTimeMillis(),
-    val recurringRuleId: Long? = null
+    val recurringRuleId: Long? = null,
+    val profileId: String = ProfileIds.DEFAULT_ME
 ) {
     val transactionType: TransactionType
         get() = runCatching { TransactionType.valueOf(type) }.getOrDefault(TransactionType.EXPENSE)
 }
 
-@Entity(tableName = "budgets")
+@Entity(tableName = "budgets", primaryKeys = ["profileId", "categoryId"])
 @JsonClass(generateAdapter = true)
 data class BudgetEntity(
-    @PrimaryKey val categoryId: String,
+    val categoryId: String,
     val limitAmountOriginal: Double,
     val currencyCode: String,
     val limitInLkr: Double,
-    val updatedAtMillis: Long = System.currentTimeMillis()
+    val updatedAtMillis: Long = System.currentTimeMillis(),
+    val profileId: String = ProfileIds.DEFAULT_ME
 )
 
 @Entity(tableName = "recurring_rules")
@@ -49,7 +66,8 @@ data class RecurringRuleEntity(
     val frequency: String,
     val nextDueMillis: Long,
     val isActive: Boolean = true,
-    val note: String = ""
+    val note: String = "",
+    val profileId: String = ProfileIds.DEFAULT_ME
 ) {
     val transactionType: TransactionType
         get() = runCatching { TransactionType.valueOf(type) }.getOrDefault(TransactionType.EXPENSE)
@@ -92,5 +110,6 @@ data class SavingsGoalEntity(
     val deadlineMillis: Long? = null,
     val reminderEnabled: Boolean = false,
     val note: String = "",
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val profileId: String = ProfileIds.DEFAULT_ME
 )

@@ -29,11 +29,14 @@ import androidx.compose.ui.unit.dp
 import com.example.data.local.CustomCategoryEntity
 import com.example.data.local.RecurringRuleEntity
 import com.example.data.local.SavingsGoalEntity
+import com.example.data.local.UserProfileEntity
 import com.example.data.model.CategoryCatalog
 import com.example.data.model.PaymentMethod
+import com.example.data.model.ProfileIds
 import com.example.data.model.RecurringFrequency
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.TransactionType
+import com.example.ui.components.localizedDisplayName
 import com.example.ui.i18n.LocalAppStrings
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -41,12 +44,15 @@ import com.example.ui.i18n.LocalAppStrings
 fun BudgetEditorDialog(
     defaultCurrency: String,
     customCategories: List<CustomCategoryEntity>,
-    onSave: (categoryId: String, amount: Double, currencyCode: String) -> Unit,
+    userProfiles: List<UserProfileEntity>,
+    activeProfileId: String,
+    onSave: (categoryId: String, amount: Double, currencyCode: String, profileId: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val strings = LocalAppStrings.current
     var selectedCategoryId by remember { mutableStateOf("ALL") }
     var selectedCurrency by remember { mutableStateOf(defaultCurrency) }
+    var selectedProfileId by remember { mutableStateOf(activeProfileId) }
     var amountText by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
 
@@ -98,6 +104,30 @@ fun BudgetEditorDialog(
                     }
                 }
 
+                if (userProfiles.size > 1) {
+                    Text(strings.memberLabel, style = MaterialTheme.typography.labelMedium)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilterChip(
+                            selected = selectedProfileId == ProfileIds.ALL,
+                            onClick = { selectedProfileId = ProfileIds.ALL },
+                            label = { Text(strings.allFamilyLabel) },
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        )
+                        userProfiles.forEach { profile ->
+                            FilterChip(
+                                selected = selectedProfileId == profile.id,
+                                onClick = { selectedProfileId = profile.id },
+                                label = { Text(profile.localizedDisplayName(strings)) },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            )
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = {
@@ -120,7 +150,7 @@ fun BudgetEditorDialog(
                     if (parsed == null || parsed <= 0.0) {
                         errorText = strings.validationAmountError
                     } else {
-                        onSave(selectedCategoryId, parsed, selectedCurrency)
+                        onSave(selectedCategoryId, parsed, selectedCurrency, selectedProfileId)
                     }
                 }
             ) {
@@ -139,6 +169,8 @@ fun RecurringEditorDialog(
     existing: RecurringRuleEntity?,
     defaultCurrency: String,
     customCategories: List<CustomCategoryEntity>,
+    userProfiles: List<UserProfileEntity>,
+    activeProfileId: String,
     onSave: (
         title: String,
         amount: Double,
@@ -147,7 +179,8 @@ fun RecurringEditorDialog(
         categoryId: String,
         paymentMethod: PaymentMethod,
         frequency: RecurringFrequency,
-        note: String
+        note: String,
+        profileId: String
     ) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -170,6 +203,12 @@ fun RecurringEditorDialog(
     }
     var paymentMethod by remember {
         mutableStateOf(existing?.let { PaymentMethod.fromId(it.paymentMethod) } ?: PaymentMethod.CASH)
+    }
+    var selectedProfileId by remember {
+        mutableStateOf(
+            existing?.profileId
+                ?: if (activeProfileId == ProfileIds.ALL) ProfileIds.DEFAULT_ME else activeProfileId
+        )
     }
     var frequency by remember { mutableStateOf(existing?.recurringFrequency ?: RecurringFrequency.MONTHLY) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -294,6 +333,24 @@ fun RecurringEditorDialog(
                     }
                 }
 
+                if (userProfiles.size > 1) {
+                    Text(strings.memberLabel, style = MaterialTheme.typography.labelMedium)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        userProfiles.forEach { profile ->
+                            FilterChip(
+                                selected = selectedProfileId == profile.id,
+                                onClick = { selectedProfileId = profile.id },
+                                label = { Text(profile.localizedDisplayName(strings)) },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            )
+                        }
+                    }
+                }
+
                 errorMsg?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -306,7 +363,7 @@ fun RecurringEditorDialog(
                     when {
                         title.isBlank() -> errorMsg = strings.validationTitleError
                         amt == null || amt <= 0.0 -> errorMsg = strings.validationAmountError
-                        else -> onSave(title, amt, currency, type, categoryId, paymentMethod, frequency, "")
+                        else -> onSave(title, amt, currency, type, categoryId, paymentMethod, frequency, "", selectedProfileId)
                     }
                 }
             ) {
@@ -324,19 +381,28 @@ fun RecurringEditorDialog(
 fun SavingsGoalEditorDialog(
     existing: SavingsGoalEntity?,
     defaultCurrency: String,
+    userProfiles: List<UserProfileEntity>,
+    activeProfileId: String,
     onSave: (
         existingId: Long,
         title: String,
         targetAmount: Double,
         savedAmount: Double,
         currencyCode: String,
-        note: String
+        note: String,
+        profileId: String
     ) -> Unit,
     onDismiss: () -> Unit
 ) {
     val strings = LocalAppStrings.current
     var title by remember { mutableStateOf(existing?.title ?: "") }
     var currency by remember { mutableStateOf(existing?.currencyCode ?: defaultCurrency) }
+    var selectedProfileId by remember {
+        mutableStateOf(
+            existing?.profileId
+                ?: if (activeProfileId == ProfileIds.ALL) ProfileIds.DEFAULT_ME else activeProfileId
+        )
+    }
     var targetText by remember {
         mutableStateOf(
             if (existing != null) {
@@ -430,6 +496,24 @@ fun SavingsGoalEditorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                if (userProfiles.size > 1) {
+                    Text(strings.memberLabel, style = MaterialTheme.typography.labelMedium)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        userProfiles.forEach { profile ->
+                            FilterChip(
+                                selected = selectedProfileId == profile.id,
+                                onClick = { selectedProfileId = profile.id },
+                                label = { Text(profile.localizedDisplayName(strings)) },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            )
+                        }
+                    }
+                }
+
                 errorMsg?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -444,7 +528,7 @@ fun SavingsGoalEditorDialog(
                         title.isBlank() -> errorMsg = strings.validationTitleError
                         target == null || target <= 0.0 -> errorMsg = strings.validationAmountError
                         saved < 0.0 -> errorMsg = strings.validationAmountError
-                        else -> onSave(existing?.id ?: 0L, title, target, saved, currency, note)
+                        else -> onSave(existing?.id ?: 0L, title, target, saved, currency, note, selectedProfileId)
                     }
                 },
                 modifier = Modifier.testTag("goal_save_button")

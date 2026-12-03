@@ -54,10 +54,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.local.CustomCategoryEntity
 import com.example.data.local.TransactionEntity
+import com.example.data.local.UserProfileEntity
 import com.example.data.model.CategoryCatalog
 import com.example.data.model.PaymentMethod
+import com.example.data.model.ProfileIds
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.TransactionType
+import com.example.ui.components.localizedDisplayName
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.LocalFinanceColors
 import java.text.SimpleDateFormat
@@ -71,6 +74,8 @@ fun TransactionEditorSheet(
     defaultCurrencyCode: String,
     ratesLkrPerUnit: Map<String, Double>,
     customCategories: List<CustomCategoryEntity>,
+    userProfiles: List<UserProfileEntity>,
+    activeProfileId: String,
     onAddCustomCategory: (name: String, type: TransactionType) -> String,
     onDeleteCustomCategory: (id: String) -> Unit,
     onSave: (
@@ -82,7 +87,8 @@ fun TransactionEditorSheet(
         categoryId: String,
         paymentMethod: PaymentMethod,
         timestampMillis: Long,
-        note: String
+        note: String,
+        profileId: String
     ) -> Unit,
     onDelete: ((Long) -> Unit)?,
     onDismiss: () -> Unit
@@ -109,6 +115,12 @@ fun TransactionEditorSheet(
     }
     var paymentMethod by remember {
         mutableStateOf(existing?.let { PaymentMethod.fromId(it.paymentMethod) } ?: PaymentMethod.CASH)
+    }
+    var selectedProfileId by remember {
+        mutableStateOf(
+            existing?.profileId
+                ?: if (activeProfileId == ProfileIds.ALL) ProfileIds.DEFAULT_ME else activeProfileId
+        )
     }
     var timestampMillis by remember { mutableLongStateOf(existing?.timestampMillis ?: System.currentTimeMillis()) }
     var note by remember { mutableStateOf(existing?.note ?: "") }
@@ -341,6 +353,29 @@ fun TransactionEditorSheet(
                 }
             }
 
+            // Family Member Selector (shown whenever 2+ profiles exist)
+            if (userProfiles.size > 1) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(strings.memberLabel, style = MaterialTheme.typography.labelMedium)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        userProfiles.forEach { profile ->
+                            FilterChip(
+                                selected = selectedProfileId == profile.id,
+                                onClick = { selectedProfileId = profile.id },
+                                label = { Text(profile.localizedDisplayName(strings)) },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("tx_profile_${profile.id}")
+                            )
+                        }
+                    }
+                }
+            }
+
             // Date Picker Button
             val dateFormatted = SimpleDateFormat("EEE, dd MMM yyyy", Locale.US).format(Date(timestampMillis))
             OutlinedButton(
@@ -388,7 +423,8 @@ fun TransactionEditorSheet(
                                 categoryId,
                                 paymentMethod,
                                 timestampMillis,
-                                note
+                                note,
+                                selectedProfileId
                             )
                             onDismiss()
                         }

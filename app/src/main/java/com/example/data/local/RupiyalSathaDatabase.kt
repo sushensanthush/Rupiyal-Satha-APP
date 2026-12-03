@@ -14,6 +14,27 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Dao
+interface UserProfileDao {
+    @Query("SELECT * FROM user_profiles ORDER BY CASE WHEN id = 'me' THEN 0 ELSE 1 END, createdAtMillis ASC")
+    fun observeAllProfiles(): Flow<List<UserProfileEntity>>
+
+    @Query("SELECT * FROM user_profiles ORDER BY CASE WHEN id = 'me' THEN 0 ELSE 1 END, createdAtMillis ASC")
+    suspend fun getAllProfilesOnce(): List<UserProfileEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(profile: UserProfileEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(profiles: List<UserProfileEntity>)
+
+    @Query("DELETE FROM user_profiles WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    @Query("DELETE FROM user_profiles")
+    suspend fun deleteAll()
+}
+
+@Dao
 interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY timestampMillis DESC, id DESC")
     fun observeAllTransactions(): Flow<List<TransactionEntity>>
@@ -29,6 +50,9 @@ interface TransactionDao {
 
     @Update
     suspend fun update(transaction: TransactionEntity)
+
+    @Query("UPDATE transactions SET profileId = :targetProfileId WHERE profileId = :oldProfileId")
+    suspend fun reassignProfile(oldProfileId: String, targetProfileId: String)
 
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -51,8 +75,11 @@ interface BudgetDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(budgets: List<BudgetEntity>)
 
-    @Query("DELETE FROM budgets WHERE categoryId = :categoryId")
-    suspend fun deleteByCategoryId(categoryId: String)
+    @Query("DELETE FROM budgets WHERE profileId = :profileId AND categoryId = :categoryId")
+    suspend fun deleteByProfileAndCategory(profileId: String, categoryId: String)
+
+    @Query("DELETE FROM budgets WHERE profileId = :profileId")
+    suspend fun deleteByProfileId(profileId: String)
 
     @Query("DELETE FROM budgets")
     suspend fun deleteAll()
@@ -74,6 +101,9 @@ interface RecurringRuleDao {
 
     @Update
     suspend fun update(rule: RecurringRuleEntity)
+
+    @Query("UPDATE recurring_rules SET profileId = :targetProfileId WHERE profileId = :oldProfileId")
+    suspend fun reassignProfile(oldProfileId: String, targetProfileId: String)
 
     @Query("DELETE FROM recurring_rules WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -132,6 +162,9 @@ interface SavingsGoalDao {
     @Update
     suspend fun update(goal: SavingsGoalEntity)
 
+    @Query("UPDATE savings_goals SET profileId = :targetProfileId WHERE profileId = :oldProfileId")
+    suspend fun reassignProfile(oldProfileId: String, targetProfileId: String)
+
     @Query("DELETE FROM savings_goals WHERE id = :id")
     suspend fun deleteById(id: Long)
 
@@ -141,6 +174,7 @@ interface SavingsGoalDao {
 
 @Database(
     entities = [
+        UserProfileEntity::class,
         TransactionEntity::class,
         BudgetEntity::class,
         RecurringRuleEntity::class,
@@ -148,10 +182,11 @@ interface SavingsGoalDao {
         CustomCategoryEntity::class,
         SavingsGoalEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class RupiyalSathaDatabase : RoomDatabase() {
+    abstract fun userProfileDao(): UserProfileDao
     abstract fun transactionDao(): TransactionDao
     abstract fun budgetDao(): BudgetDao
     abstract fun recurringRuleDao(): RecurringRuleDao
@@ -196,6 +231,47 @@ abstract class RupiyalSathaDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `user_profiles` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `roleKey` TEXT NOT NULL,
+                        `colorHex` INTEGER NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("ALTER TABLE `transactions` ADD COLUMN `profileId` TEXT NOT NULL DEFAULT 'me'")
+                db.execSQL("ALTER TABLE `recurring_rules` ADD COLUMN `profileId` TEXT NOT NULL DEFAULT 'me'")
+                db.execSQL("ALTER TABLE `savings_goals` ADD COLUMN `profileId` TEXT NOT NULL DEFAULT 'me'")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `budgets_new` (
+                        `categoryId` TEXT NOT NULL,
+                        `limitAmountOriginal` REAL NOT NULL,
+                        `currencyCode` TEXT NOT NULL,
+                        `limitInLkr` REAL NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        `profileId` TEXT NOT NULL DEFAULT 'me',
+                        PRIMARY KEY(`profileId`, `categoryId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO `budgets_new` (`categoryId`, `limitAmountOriginal`, `currencyCode`, `limitInLkr`, `updatedAtMillis`, `profileId`)
+                    SELECT `categoryId`, `limitAmountOriginal`, `currencyCode`, `limitInLkr`, `updatedAtMillis`, 'me' FROM `budgets`
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE `budgets`")
+                db.execSQL("ALTER TABLE `budgets_new` RENAME TO `budgets`")
+            }
+        }
+
         fun getInstance(context: Context): RupiyalSathaDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -203,7 +279,7 @@ abstract class RupiyalSathaDatabase : RoomDatabase() {
                     RupiyalSathaDatabase::class.java,
                     "rupiyal_satha_local.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

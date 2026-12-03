@@ -16,7 +16,11 @@ import com.example.data.local.TransactionDao
 import com.example.data.local.TransactionEntity
 import com.example.data.local.UserPreferences
 import com.example.data.local.UserPreferencesRepository
+import com.example.data.local.UserProfileDao
+import com.example.data.local.UserProfileEntity
 import com.example.data.model.AppLanguage
+import com.example.data.model.FamilyRole
+import com.example.data.model.ProfileIds
 import com.example.data.model.RecurringFrequency
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.ThemePreference
@@ -28,6 +32,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 class FinanceRepository(
+    private val userProfileDao: UserProfileDao,
     private val transactionDao: TransactionDao,
     private val budgetDao: BudgetDao,
     private val recurringRuleDao: RecurringRuleDao,
@@ -37,6 +42,7 @@ class FinanceRepository(
     private val preferencesRepository: UserPreferencesRepository,
     private val exchangeRateApi: ExchangeRateApi
 ) {
+    val userProfiles: Flow<List<UserProfileEntity>> = userProfileDao.observeAllProfiles()
     val transactions: Flow<List<TransactionEntity>> = transactionDao.observeAllTransactions()
     val budgets: Flow<List<BudgetEntity>> = budgetDao.observeAllBudgets()
     val recurringRules: Flow<List<RecurringRuleEntity>> = recurringRuleDao.observeAllRules()
@@ -54,6 +60,34 @@ class FinanceRepository(
         map["LKR"] = 1.0
         map
     }
+
+    suspend fun ensureDefaultProfileSeeded(defaultName: String = "Me") {
+        val existing = userProfileDao.getAllProfilesOnce()
+        if (existing.isEmpty()) {
+            userProfileDao.upsert(
+                UserProfileEntity(
+                    id = ProfileIds.DEFAULT_ME,
+                    name = defaultName,
+                    roleKey = FamilyRole.ME.key,
+                    colorHex = ProfileIds.PRESET_COLORS.first()
+                )
+            )
+        }
+    }
+
+    suspend fun upsertUserProfile(profile: UserProfileEntity) = userProfileDao.upsert(profile)
+
+    suspend fun deleteUserProfile(profileId: String) {
+        if (profileId == ProfileIds.DEFAULT_ME) return
+        ensureDefaultProfileSeeded()
+        transactionDao.reassignProfile(profileId, ProfileIds.DEFAULT_ME)
+        recurringRuleDao.reassignProfile(profileId, ProfileIds.DEFAULT_ME)
+        savingsGoalDao.reassignProfile(profileId, ProfileIds.DEFAULT_ME)
+        budgetDao.deleteByProfileId(profileId)
+        userProfileDao.deleteById(profileId)
+    }
+
+    suspend fun setActiveProfileId(profileId: String) = preferencesRepository.setActiveProfileId(profileId)
 
     suspend fun ensureDefaultRatesSeeded() {
         val existing = exchangeRateDao.getAllRatesOnce()
@@ -128,7 +162,8 @@ class FinanceRepository(
 
     suspend fun upsertBudget(budget: BudgetEntity) = budgetDao.upsert(budget)
 
-    suspend fun deleteBudget(categoryId: String) = budgetDao.deleteByCategoryId(categoryId)
+    suspend fun deleteBudget(profileId: String, categoryId: String) =
+        budgetDao.deleteByProfileAndCategory(profileId, categoryId)
 
     suspend fun addOrUpdateRecurringRule(rule: RecurringRuleEntity) {
         if (rule.id == 0L) {
@@ -153,7 +188,8 @@ class FinanceRepository(
             paymentMethod = rule.paymentMethod,
             note = rule.note,
             timestampMillis = now,
-            recurringRuleId = rule.id
+            recurringRuleId = rule.id,
+            profileId = rule.profileId
         )
         transactionDao.insert(tx)
         val nextDue = computeNextDueMillis(maxOf(rule.nextDueMillis, now), rule.recurringFrequency)
@@ -206,6 +242,7 @@ class FinanceRepository(
 
     suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
         val backup = RupiyalSathaBackup(
+            userProfiles = userProfileDao.getAllProfilesOnce(),
             transactions = transactionDao.getAllTransactionsOnce(),
             budgets = budgetDao.getAllBudgetsOnce(),
             recurringRules = recurringRuleDao.getAllRulesOnce(),
@@ -217,7 +254,8 @@ class FinanceRepository(
 
     suspend fun exportCsv(): String = withContext(Dispatchers.IO) {
         val txs = transactionDao.getAllTransactionsOnce()
-        BackupSerializer.toCsv(txs)
+        val profilesById = userProfileDao.getAllProfilesOnce().associateBy { it.id }
+        BackupSerializer.toCsv(txs, profilesById)
     }
 
     suspend fun restoreBackupJson(json: String, replaceExisting: Boolean = false): Result<Int> = withContext(Dispatchers.IO) {
@@ -230,7 +268,13 @@ class FinanceRepository(
             recurringRuleDao.deleteAll()
             customCategoryDao.deleteAll()
             savingsGoalDao.deleteAll()
+            userProfileDao.deleteAll()
         }
+        if (backup.userProfiles.isNotEmpty()) {
+            userProfileDao.insertAll(backup.userProfiles)
+        }
+        ensureDefaultProfileSeeded()
+
         val cleanedTx = if (replaceExisting) backup.transactions else backup.transactions.map { it.copy(id = 0) }
         val cleanedRules = if (replaceExisting) backup.recurringRules else backup.recurringRules.map { it.copy(id = 0) }
         val cleanedGoals = if (replaceExisting) backup.savingsGoals else backup.savingsGoals.map { it.copy(id = 0) }
@@ -248,6 +292,9 @@ class FinanceRepository(
         recurringRuleDao.deleteAll()
         customCategoryDao.deleteAll()
         savingsGoalDao.deleteAll()
+        userProfileDao.deleteAll()
+        ensureDefaultProfileSeeded()
+        preferencesRepository.setActiveProfileId(ProfileIds.DEFAULT_ME)
     }
 
     private fun computeNextDueMillis(fromMillis: Long, frequency: RecurringFrequency): Long {

@@ -51,6 +51,34 @@ enum class ThemePreference {
     DARK
 }
 
+enum class FamilyRole(val key: String) {
+    ME("ME"),
+    HUSBAND("HUSBAND"),
+    WIFE("WIFE"),
+    CHILD("CHILD"),
+    COUSIN("COUSIN"),
+    CUSTOM("CUSTOM");
+
+    companion object {
+        fun fromKey(key: String): FamilyRole =
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: CUSTOM
+    }
+}
+
+object ProfileIds {
+    const val ALL = "ALL"
+    const val DEFAULT_ME = "me"
+
+    val PRESET_COLORS: List<Long> = listOf(
+        0xFF102A43L,
+        0xFF0E9F6EL,
+        0xFF7C3AEDL,
+        0xFFD97706L,
+        0xFF0284C7L,
+        0xFFDB2777L
+    )
+}
+
 data class CurrencySpec(
     val code: String,
     val symbol: String,

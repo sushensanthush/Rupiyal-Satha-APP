@@ -380,6 +380,7 @@ fun TransactionRowCard(
     displayCurrencyCode: String,
     ratesLkrPerUnit: Map<String, Double>,
     customCategories: List<CustomCategoryEntity> = emptyList(),
+    profileBadge: Pair<String, Long>? = null,
     onClick: () -> Unit,
     onDeleteClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -441,11 +442,22 @@ fun TransactionRowCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = dateText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = dateText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    )
+                    if (profileBadge != null) {
+                        ProfileBadgePill(
+                            name = profileBadge.first,
+                            colorHex = profileBadge.second
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))

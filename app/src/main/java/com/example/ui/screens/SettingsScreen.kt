@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.TableChart
@@ -73,6 +74,7 @@ fun SettingsScreen(
     uiState: FinanceUiState,
     onBack: () -> Unit,
     onOpenLanguagePicker: () -> Unit,
+    onOpenProfilePicker: () -> Unit,
     onSelectTheme: (ThemePreference) -> Unit,
     onOpenCurrencyPicker: () -> Unit,
     onOpenGuide: () -> Unit,
@@ -152,6 +154,18 @@ fun SettingsScreen(
                                     label = { Text(strings.themeOptionLabel(themePref)) }
                                 )
                             }
+                        }
+
+                        OutlinedButton(
+                            onClick = onOpenProfilePicker,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_profiles_button")
+                        ) {
+                            Icon(Icons.Rounded.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("${strings.profilesTitle} (${uiState.userProfiles.size})")
                         }
 
                         OutlinedButton(

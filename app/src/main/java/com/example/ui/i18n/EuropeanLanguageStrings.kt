@@ -140,7 +140,18 @@ fun frenchStrings(): AppStrings = AppStrings(
     msgExportSuccess = "Exportation réussie",
     msgRestoreSuccess = "Sauvegarde restaurée",
     msgActionFailed = "L'opération a échoué",
-    msgReminderEnabled = "Rappels quotidiens activés"
+    msgReminderEnabled = "Rappels quotidiens activés",
+    profilesTitle = "Profils Familiaux",
+    allFamilyLabel = "Toute la famille",
+    switchProfileTitle = "Changer de membre",
+    addProfileAction = "+ Ajouter",
+    editProfileTitle = "Modifier le membre",
+    profileNameLabel = "Prénom / Nom",
+    profileNameHint = "ex. Claire, Lucas",
+    profileRoleLabel = "Lien familial",
+    profileColorLabel = "Couleur",
+    memberLabel = "Profil",
+    deleteProfileConfirm = "Supprimer ce profil ? Ses opérations seront transférées vers Moi."
 )
 
 fun germanStrings(): AppStrings = AppStrings(
@@ -280,7 +291,18 @@ fun germanStrings(): AppStrings = AppStrings(
     msgExportSuccess = "Erfolgreich exportiert",
     msgRestoreSuccess = "Backup wiederhergestellt",
     msgActionFailed = "Vorgang fehlgeschlagen",
-    msgReminderEnabled = "Tägliche Erinnerungen aktiviert"
+    msgReminderEnabled = "Tägliche Erinnerungen aktiviert",
+    profilesTitle = "Familienprofile",
+    allFamilyLabel = "Alle (Familie)",
+    switchProfileTitle = "Familienmitglied wählen",
+    addProfileAction = "+ Mitglied",
+    editProfileTitle = "Mitglied bearbeiten",
+    profileNameLabel = "Name",
+    profileNameHint = "z. B. Anna, Lukas",
+    profileRoleLabel = "Beziehung",
+    profileColorLabel = "Farbe",
+    memberLabel = "Profil",
+    deleteProfileConfirm = "Dieses Profil löschen? Einträge werden sicher zu Ich verschoben."
 )
 
 fun spanishStrings(): AppStrings = AppStrings(
@@ -420,7 +442,18 @@ fun spanishStrings(): AppStrings = AppStrings(
     msgExportSuccess = "Exportado con éxito",
     msgRestoreSuccess = "Copia restaurada",
     msgActionFailed = "No se pudo completar la operación",
-    msgReminderEnabled = "Recordatorios diarios activados"
+    msgReminderEnabled = "Recordatorios diarios activados",
+    profilesTitle = "Perfiles Familiares",
+    allFamilyLabel = "Toda la familia",
+    switchProfileTitle = "Cambiar de miembro",
+    addProfileAction = "+ Añadir miembro",
+    editProfileTitle = "Editar miembro",
+    profileNameLabel = "Nombre",
+    profileNameHint = "ej. Sofía, Mateo",
+    profileRoleLabel = "Parentesco",
+    profileColorLabel = "Color",
+    memberLabel = "Perfil",
+    deleteProfileConfirm = "¿Eliminar este perfil? Sus registros pasarán a Yo."
 )
 
 fun italianStrings(): AppStrings = AppStrings(
@@ -588,5 +621,16 @@ fun italianStrings(): AppStrings = AppStrings(
     msgExportSuccess = "Esportazione completata",
     msgRestoreSuccess = "Backup ripristinato",
     msgActionFailed = "Impossibile completare l'operazione",
-    msgReminderEnabled = "Promemoria giornalieri attivati"
+    msgReminderEnabled = "Promemoria giornalieri attivati",
+    profilesTitle = "Profili Familiari",
+    allFamilyLabel = "Tutta la famiglia",
+    switchProfileTitle = "Scegli membro",
+    addProfileAction = "+ Aggiungi membro",
+    editProfileTitle = "Modifica membro",
+    profileNameLabel = "Nome",
+    profileNameHint = "es. Giulia, Marco",
+    profileRoleLabel = "Parentela",
+    profileColorLabel = "Colore",
+    memberLabel = "Profilo",
+    deleteProfileConfirm = "Eliminare questo profilo? I movimenti verranno spostati su Io."
 )

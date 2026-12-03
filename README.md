@@ -10,10 +10,11 @@
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![Room SQLite](https://img.shields.io/badge/Room-SQLite%20v2-0E9F6E)](https://developer.android.com/training/data-storage/room)
+[![Room SQLite](https://img.shields.io/badge/Room-SQLite%20v3-0E9F6E)](https://developer.android.com/training/data-storage/room)
 [![Min SDK](https://img.shields.io/badge/Min%20SDK-24-102A43)](https://developer.android.com/about/versions/nougat)
 [![Target SDK](https://img.shields.io/badge/Target%20SDK-36-102A43)](https://developer.android.com/about/versions)
 [![Privacy](https://img.shields.io/badge/Storage-100%25%20On--Device-065F46)](#privacy--local-first-design)
+[![License](https://img.shields.io/badge/License-Educational%20Use%20Only-D93848)](LICENSE)
 
 </div>
 
@@ -25,48 +26,50 @@
 - [Key Features](#key-features)
 - [UI Previews & Screenshots](#ui-previews--screenshots)
 - [System Architecture](#system-architecture)
-- [Database Schema (Room v2)](#database-schema-room-v2)
+- [Database Schema (Room v3)](#database-schema-room-v3)
 - [Multi-Currency Conversion Flow](#multi-currency-conversion-flow)
 - [Supported Languages & Currencies](#supported-languages--currencies)
 - [Project Structure](#project-structure)
 - [Tech Stack & Permissions](#tech-stack--permissions)
 - [Build & Run](#build--run)
 - [User Guide Summary](#user-guide-summary)
+- [License](#license)
 
 ---
 
 ## Overview
 
-**Rupiyal Satha** is a personal money manager designed specifically for Sri Lankan and international users who want full control over their daily, monthly, and yearly finances without creating cloud accounts or sending private ledger data to external servers.
+**Rupiyal Satha** is a personal and household money manager designed specifically for Sri Lankan and international users who want full control over their daily, monthly, and yearly finances without creating cloud accounts or sending private ledger data to external servers.
 
-Every transaction, budget, recurring bill, custom category, and savings goal stays stored locally inside an encrypted-at-rest device sandbox (Room SQLite + DataStore Preferences), while supporting instant conversion across **10 currencies** and real-time UI switching across **9 languages** (including full **Right-to-Left** support for Arabic).
+Every profile, transaction, budget, recurring bill, custom category, and savings goal stays stored locally inside an on-device sandbox (Room SQLite + DataStore Preferences), while supporting instant conversion across **10 currencies**, real-time UI switching across **9 languages** (including full **Right-to-Left** support for Arabic), and **Family Profiles** (*Me*, *Husband*, *Wife*, *Child*, *Cousin*, or custom members + *All Family* combined view).
 
 ---
 
 ## Key Features
 
+- **Switchable Family Profiles + All Family Combined View**: Add local household profiles (*Me*, *Husband*, *Wife*, *Child*, *Cousin*, or custom) with color badges. Switch seamlessly between individual members or view the combined household cashflow with per-member badges across Home, Ledger, Analytics, Budgets, Save Up, and Recurring Bills.
 - **Daily, Monthly & Yearly Horizons**: Step smoothly across days, months, or years on Home, Ledger, and Analytics with animated net balance, income/expense totals, and savings rate metrics.
 - **Multi-Currency with Live FX & Offline Cache**: Record transactions in `LKR`, `EUR`, `USD`, `GBP`, `AUD`, `CAD`, `INR`, `SGD`, `AED`, or `JPY`. Live public rates sync from ExchangeRate-API when online, automatically fall back to cached/built-in rates offline, and support custom manual exchange rates.
 - **9-Language Instant Switching + Bundled Typography**: Switch live between **English, Sinhala, Tamil, French, German, Spanish, Italian, Arabic (RTL), and Japanese** using locally bundled Google Fonts (`Playfair Display`, `Plus Jakarta Sans`, `Noto Sans Sinhala/Tamil/Arabic/JP`).
 - **Custom Categories & Sri Lankan Payment Methods**: Built-in `Utility & Bills`, `Food & Dining`, `Groceries`, `Transport & Fuel`, `Housing & Rent`, `Remittance`, plus user-defined custom categories and `Cash`, `Bank Card`, `LankaQR / Digital`, and `Bank Transfer` payment tags.
 - **Interactive Analytics & Localized Insights**: Category breakdown Donut Chart, Cashflow Trend bar charts, daily average spend KPI, and localized financial insights.
 - **Budgets, Recurring Bills & Save-Up Goals**:
-  - Monthly overall & per-category budgets with **80% warning** and **100%+ exceeded** status alerts.
+  - Monthly overall & per-category budgets scoped per profile or for the whole family, with **80% warning** and **100%+ exceeded** alerts.
   - Recurring bills & income (Weekly / Monthly / Yearly) with one-tap **Log Now** prompts when due.
   - **Save Up Goals** with progress tracking, deposits, goal-reached badges, and scheduled **Daily 8:00 PM Notification Reminders** (`AlarmManager` + `POST_NOTIFICATIONS` runtime flow).
-- **Portable CSV & JSON Backups**: Export Excel/Google Sheets-ready `.csv` spreadsheets or full `.json` backups (schema v2) and restore via Android's zero-permission Storage Access Framework (SAF).
-- **Clean Light-Default Banking Theme**: Deep Banking Navy, Mint Green, and Crisp Slate (`Light` default, plus `Dark` and `System` modes) with adaptive edge-to-edge system bars and floating pill navigation (`NavigationRail` on tablets/foldables >= `700dp`).
+- **Portable CSV & JSON Backups**: Export Excel/Google Sheets-ready `.csv` spreadsheets (with a `Profile` column) or full `.json` backups (schema v3) and restore via Android's zero-permission Storage Access Framework (SAF).
+- **Clean Light-Default Banking Theme**: Deep Banking Navy (`#102A43`), Mint Green (`#0E9F6E`), and Crisp Slate (`#F6F8FB` / `#FFFFFF`) with `Light` default, plus `Dark` and `System` modes, adaptive edge-to-edge system bars, and floating pill navigation (`NavigationRail` on tablets/foldables >= `700dp`).
 
 ---
 
 ## UI Previews & Screenshots
 
-> The vector previews below reflect the exact Material 3 Deep Banking Navy, Mint Green & White Light theme layouts implemented in `com.example.ui.screens`.
+> The previews below render the **exact built Jetpack Compose layouts and `Color.kt` tokens** (`#F6F8FB`, `#FFFFFF`, `#102A43`, `#0E9F6E`, `#D93848`) from `com.example.ui.screens`.
 
-| Home Dashboard | Analytics & Charts | Plan • Save Up & Reminders | Add Entry Sheet (`FlowRow`) |
+| Home Dashboard & Family Bar | Analytics & Charts | Plan • Save Up & Reminders | Add Entry Sheet (`FlowRow`) |
 | :---: | :---: | :---: | :---: |
 | <img src="docs/screenshots/screen_home.svg" alt="Home Dashboard Preview" width="210"/> | <img src="docs/screenshots/screen_analytics.svg" alt="Analytics Preview" width="210"/> | <img src="docs/screenshots/screen_save_up.svg" alt="Save Up Goals Preview" width="210"/> | <img src="docs/screenshots/screen_add_entry.svg" alt="Add Entry Bottom Sheet Preview" width="210"/> |
-| Net balance hero card, savings rate, recent activity & floating pill bar | Interactive donut chart, cashflow bars & localized spending insights | Daily notification reminders toggle & Save-Up goal progress cards | Non-blocking `FlowRow` currency, category (`+ Add Category`) & payment chips |
+| Family switcher strip, hero net balance, member badges & floating pill bar | Interactive donut breakdown, cashflow bars & localized spending insights | Daily 8:00 PM reminders card, Save-Up progress & member badges | Non-blocking `FlowRow` currency, category, payment & family profile chips |
 
 ---
 
@@ -84,17 +87,17 @@ flowchart TB
     end
 
     subgraph VM["State Layer"]
-        FVM["FinanceViewModel\n(combine 9 reactive Flows -> FinanceUiState)"]
+        FVM["FinanceViewModel\n(combine 10 reactive Flows -> FinanceUiState)"]
     end
 
     subgraph Repo["Repository & Domain Layer"]
         FR["FinanceRepository"]
         Cat["CategoryCatalog & SupportedCurrencies\n(LKR Normalization + Display Formatting)"]
-        Bak["BackupSerializer (Moshi JSON v2 + CSV)"]
+        Bak["BackupSerializer (Moshi JSON v3 + CSV)"]
     end
 
     subgraph Data["Local Storage & System Services"]
-        DB[("Room SQLite\nrupiyal_satha_local.db (v2)")]
+        DB[("Room SQLite\nrupiyal_satha_local.db (v3)")]
         DS[("DataStore Preferences\nrupiyal_satha_prefs")]
         FX["Retrofit + OkHttp\nopen.er-api.com/v6/latest/LKR"]
         NOTIF["ReminderScheduler\nAlarmManager + NotificationCompat"]
@@ -116,14 +119,23 @@ flowchart TB
 
 ---
 
-## Database Schema (Room v2)
+## Database Schema (Room v3)
 
-All financial data is stored on-device in `RupiyalSathaDatabase` (`version = 2`, with non-destructive `MIGRATION_1_2` upgrading from `v1` without data loss).
+All financial data is stored on-device in `RupiyalSathaDatabase` (`version = 3`, with non-destructive `MIGRATION_1_2` and `MIGRATION_2_3` upgrading existing data without loss).
 
 ```mermaid
 erDiagram
+    USER_PROFILES {
+        string id PK "me | prof_*"
+        string name
+        string roleKey "ME | HUSBAND | WIFE | CHILD | COUSIN | CUSTOM"
+        long colorHex
+        long createdAtMillis
+    }
+
     TRANSACTIONS {
         long id PK
+        string profileId FK
         string title
         double amountOriginal
         string currencyCode
@@ -136,6 +148,7 @@ erDiagram
     }
 
     BUDGETS {
+        string profileId PK
         string categoryId PK "ALL or category ID"
         double limitAmountOriginal
         string currencyCode
@@ -144,6 +157,7 @@ erDiagram
 
     RECURRING_RULES {
         long id PK
+        string profileId FK
         string title
         double amountOriginal
         string currencyCode
@@ -173,6 +187,7 @@ erDiagram
 
     SAVINGS_GOALS {
         long id PK
+        string profileId FK
         string title
         double targetAmountOriginal
         double savedAmountOriginal
@@ -185,6 +200,10 @@ erDiagram
         long createdAtMillis
     }
 
+    USER_PROFILES ||--o{ TRANSACTIONS : "owns"
+    USER_PROFILES ||--o{ BUDGETS : "caps"
+    USER_PROFILES ||--o{ RECURRING_RULES : "schedules"
+    USER_PROFILES ||--o{ SAVINGS_GOALS : "saves toward"
     CUSTOM_CATEGORIES ||--o{ TRANSACTIONS : "categorizes"
     EXCHANGE_RATES ||--o{ TRANSACTIONS : "normalizes to LKR"
     CUSTOM_CATEGORIES ||--o{ BUDGETS : "caps monthly spend"
@@ -258,13 +277,13 @@ app/src/
 │   │   ├── MainActivity.kt                  # App root, adaptive nav, SAF export/import, edge-to-edge
 │   │   ├── data/
 │   │   │   ├── local/
-│   │   │   │   ├── BackupSerializer.kt      # Moshi JSON (v2) & CSV serializer
-│   │   │   │   ├── FinanceEntities.kt       # 6 Room entities
-│   │   │   │   ├── RupiyalSathaDatabase.kt  # Room DB v2 + DAOs + MIGRATION_1_2
+│   │   │   │   ├── BackupSerializer.kt      # Moshi JSON (v3) & CSV serializer
+│   │   │   │   ├── FinanceEntities.kt       # 7 Room entities (incl. UserProfileEntity)
+│   │   │   │   ├── RupiyalSathaDatabase.kt  # Room DB v3 + DAOs + MIGRATION_1_2 & MIGRATION_2_3
 │   │   │   │   └── UserPreferencesRepository.kt
 │   │   │   ├── model/
 │   │   │   │   ├── CategoryCatalog.kt       # Built-in + custom category resolver
-│   │   │   │   └── FinanceModels.kt         # Currencies, languages, enums, formatters
+│   │   │   │   └── FinanceModels.kt         # Currencies, languages, family roles, formatters
 │   │   │   ├── remote/
 │   │   │   │   └── ExchangeRateApi.kt       # Retrofit client for open.er-api.com
 │   │   │   └── repository/
@@ -274,7 +293,8 @@ app/src/
 │   │   └── ui/
 │   │       ├── FinanceViewModel.kt          # Combined StateFlow & business logic
 │   │       ├── components/
-│   │       │   └── FinanceComponents.kt     # Top bar, FloatingPillBottomBar, pickers
+│   │       │   ├── FinanceComponents.kt     # Top bar, FloatingPillBottomBar, pickers
+│   │       │   └── ProfileComponents.kt     # Family Profile strip, badges & dialogs
 │   │       ├── i18n/
 │   │       │   ├── AppStrings.kt            # English, Sinhala, Tamil
 │   │       │   ├── EuropeanLanguageStrings.kt # French, German, Spanish, Italian
@@ -299,7 +319,7 @@ app/src/
 │       ├── mipmap-*/                        # Launcher PNGs across all densities
 │       └── values/                          # strings.xml, colors.xml, themes.xml
 └── test/java/com/example/
-    └── FinanceLogicUnitTest.kt              # Currency, Backup v2, Category & i18n unit tests
+    └── FinanceLogicUnitTest.kt              # Currency, Backup v3, Family Profiles & i18n unit tests
 ```
 
 ---
@@ -343,7 +363,16 @@ app/src/
 
 ## User Guide Summary
 
-1. **Log Entries**: Tap the green **`+`** button anywhere, pick Expense or Income, select currency, category (or tap **`+ Add Category`**), and payment method.
-2. **Switch Views & Currencies**: Use the **Daily / Monthly / Yearly** selector to review cashflow, and tap the **Currency Pill** (`LKR`, `EUR`, etc.) in the top bar to convert all figures instantly.
-3. **Save Up & Stay Notified**: Open **Plan → Save Up**, create a goal, tap **`+ Add Savings`** as you deposit funds, and toggle **Daily Reminders** for an 8:00 PM check-in notification.
-4. **Back Up Safely**: Open **Settings (⚙️)** to export a **CSV Spreadsheet** or a full **JSON Backup**, and restore anytime.
+1. **Family Profiles**: Tap **`+ Member`** on the top profile strip (or open **Settings → Family Profiles**) to add *Husband*, *Wife*, *Child*, *Cousin*, or custom profiles, and switch between individual members or **All Family**.
+2. **Log Entries**: Tap the green **`+`** button anywhere, pick Expense or Income, select currency, category (or tap **`+ Add Category`**), payment method, and family member.
+3. **Switch Views & Currencies**: Use the **Daily / Monthly / Yearly** selector to review cashflow, and tap the **Currency Pill** (`LKR`, `EUR`, etc.) in the top bar to convert all figures instantly.
+4. **Save Up & Stay Notified**: Open **Plan → Save Up**, create a goal, tap **`+ Add Savings`** as you deposit funds, and toggle **Daily Reminders** for an 8:00 PM check-in notification.
+5. **Back Up Safely**: Open **Settings (⚙️)** to export a **CSV Spreadsheet** (includes a `Profile` column) or a full **JSON Backup**, and restore anytime.
+
+---
+
+## License
+
+**Copyright © 2026 Sushen Santhush. All Rights Reserved.**
+
+This repository is published strictly for **personal educational study and academic reference** under the custom [LICENSE](LICENSE). Copying, redistributing, modifying for public release, publishing to Google Play or other app stores, rebranding, or any commercial use without explicit written permission from the author is strictly prohibited.

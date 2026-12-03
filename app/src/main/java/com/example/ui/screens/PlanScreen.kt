@@ -57,6 +57,7 @@ import com.example.data.local.RecurringRuleEntity
 import com.example.data.local.SavingsGoalEntity
 import com.example.data.model.CategoryCatalog
 import com.example.data.model.PaymentMethod
+import com.example.data.model.ProfileIds
 import com.example.data.model.RecurringFrequency
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.TransactionType
@@ -64,6 +65,8 @@ import com.example.notifications.ReminderScheduler
 import com.example.ui.BudgetHealthStatus
 import com.example.ui.FinanceUiState
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.ProfileBadgePill
+import com.example.ui.components.localizedDisplayName
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.LocalFinanceColors
 import java.text.SimpleDateFormat
@@ -73,8 +76,8 @@ import java.util.Locale
 @Composable
 fun PlanScreen(
     uiState: FinanceUiState,
-    onSaveBudget: (categoryId: String, amountOriginal: Double, currencyCode: String) -> Unit,
-    onDeleteBudget: (categoryId: String) -> Unit,
+    onSaveBudget: (categoryId: String, amountOriginal: Double, currencyCode: String, profileId: String) -> Unit,
+    onDeleteBudget: (profileId: String, categoryId: String) -> Unit,
     onSaveRecurringRule: (
         existingId: Long,
         title: String,
@@ -86,7 +89,8 @@ fun PlanScreen(
         frequency: RecurringFrequency,
         nextDueMillis: Long,
         isActive: Boolean,
-        note: String
+        note: String,
+        profileId: String
     ) -> Unit,
     onToggleRecurringActive: (RecurringRuleEntity) -> Unit,
     onDeleteRecurringRule: (Long) -> Unit,
@@ -98,7 +102,8 @@ fun PlanScreen(
         savedAmountOriginal: Double,
         currencyCode: String,
         reminderEnabled: Boolean,
-        note: String
+        note: String,
+        profileId: String
     ) -> Unit,
     onContributeToSavingsGoal: (goal: SavingsGoalEntity, amountOriginal: Double, currencyCode: String) -> Unit,
     onDeleteSavingsGoal: (Long) -> Unit,
@@ -194,7 +199,9 @@ fun PlanScreen(
                         )
                     }
                 } else {
-                    items(uiState.budgetProgress, key = { it.budget.categoryId }) { item ->
+                    val showBadges = uiState.activeProfileId == ProfileIds.ALL && uiState.userProfiles.size > 1
+                    val profilesById = uiState.userProfiles.associateBy { it.id }
+                    items(uiState.budgetProgress, key = { "${it.budget.profileId}_${it.budget.categoryId}" }) { item ->
                         val statusColor = when (item.status) {
                             BudgetHealthStatus.SAFE -> financeColors.income
                             BudgetHealthStatus.WARNING -> financeColors.warning
@@ -206,6 +213,15 @@ fun PlanScreen(
                             BudgetHealthStatus.EXCEEDED -> strings.statusExceeded
                         }
                         val title = item.category?.displayName(strings.language) ?: strings.overallMonthlyBudget
+                        val budgetBadge = if (showBadges) {
+                            if (item.budget.profileId == ProfileIds.ALL) {
+                                strings.allFamilyLabel to 0xFF102A43L
+                            } else {
+                                profilesById[item.budget.profileId]?.let {
+                                    it.localizedDisplayName(strings) to it.colorHex
+                                }
+                            }
+                        } else null
 
                         Card(
                             shape = RoundedCornerShape(18.dp),
@@ -223,18 +239,29 @@ fun PlanScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = title,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(
+                                                text = title,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            if (budgetBadge != null) {
+                                                ProfileBadgePill(
+                                                    name = budgetBadge.first,
+                                                    colorHex = budgetBadge.second
+                                                )
+                                            }
+                                        }
                                         Text(
                                             text = statusText,
                                             style = MaterialTheme.typography.labelMedium,
                                             color = statusColor
                                         )
                                     }
-                                    IconButton(onClick = { onDeleteBudget(item.budget.categoryId) }) {
+                                    IconButton(onClick = { onDeleteBudget(item.budget.profileId, item.budget.categoryId) }) {
                                         Icon(
                                             imageVector = Icons.Rounded.DeleteOutline,
                                             contentDescription = strings.delete,
@@ -314,11 +341,18 @@ fun PlanScreen(
                         )
                     }
                 } else {
+                    val showGoalBadges = uiState.activeProfileId == ProfileIds.ALL && uiState.userProfiles.size > 1
+                    val goalProfilesById = uiState.userProfiles.associateBy { it.id }
                     items(uiState.savingsGoals, key = { it.id }) { goal ->
                         val ratio = (goal.savedInLkr / goal.targetInLkr.coerceAtLeast(1.0)).toFloat()
                         val percent = (ratio * 100f).toInt().coerceAtLeast(0)
                         val reached = goal.savedInLkr >= goal.targetInLkr && goal.targetInLkr > 0.0
                         val accentColor = if (reached) financeColors.income else MaterialTheme.colorScheme.primary
+                        val goalBadge = if (showGoalBadges) {
+                            goalProfilesById[goal.profileId]?.let {
+                                it.localizedDisplayName(strings) to it.colorHex
+                            }
+                        } else null
 
                         Card(
                             onClick = {
@@ -342,11 +376,22 @@ fun PlanScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = goal.title,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(
+                                                text = goal.title,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            if (goalBadge != null) {
+                                                ProfileBadgePill(
+                                                    name = goalBadge.first,
+                                                    colorHex = goalBadge.second
+                                                )
+                                            }
+                                        }
                                         if (goal.note.isNotBlank()) {
                                             Text(
                                                 text = goal.note,
@@ -476,10 +521,17 @@ fun PlanScreen(
                     }
                 } else {
                     val now = System.currentTimeMillis()
+                    val showRuleBadges = uiState.activeProfileId == ProfileIds.ALL && uiState.userProfiles.size > 1
+                    val ruleProfilesById = uiState.userProfiles.associateBy { it.id }
                     items(uiState.recurringRules, key = { it.id }) { rule ->
                         val cat = CategoryCatalog.byId(rule.categoryId, rule.transactionType, uiState.customCategories)
                         val isDue = rule.isActive && rule.nextDueMillis <= now
                         val dueStr = SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(rule.nextDueMillis))
+                        val ruleBadge = if (showRuleBadges) {
+                            ruleProfilesById[rule.profileId]?.let {
+                                it.localizedDisplayName(strings) to it.colorHex
+                            }
+                        } else null
 
                         Card(
                             onClick = {
@@ -510,11 +562,22 @@ fun PlanScreen(
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = rule.title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(
+                                                text = rule.title,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            if (ruleBadge != null) {
+                                                ProfileBadgePill(
+                                                    name = ruleBadge.first,
+                                                    colorHex = ruleBadge.second
+                                                )
+                                            }
+                                        }
                                         Text(
                                             text = "${strings.frequencyLabel(rule.recurringFrequency)} • ${strings.nextDueLabel}: $dueStr",
                                             style = MaterialTheme.typography.bodySmall,
@@ -571,8 +634,10 @@ fun PlanScreen(
         BudgetEditorDialog(
             defaultCurrency = displayCurrency,
             customCategories = uiState.customCategories,
-            onSave = { catId, amount, curr ->
-                onSaveBudget(catId, amount, curr)
+            userProfiles = uiState.userProfiles,
+            activeProfileId = uiState.activeProfileId,
+            onSave = { catId, amount, curr, profId ->
+                onSaveBudget(catId, amount, curr, profId)
                 showBudgetDialog = false
             },
             onDismiss = { showBudgetDialog = false }
@@ -584,7 +649,9 @@ fun PlanScreen(
             existing = editingRecurring,
             defaultCurrency = displayCurrency,
             customCategories = uiState.customCategories,
-            onSave = { title, amount, curr, type, catId, payMethod, freq, note ->
+            userProfiles = uiState.userProfiles,
+            activeProfileId = uiState.activeProfileId,
+            onSave = { title, amount, curr, type, catId, payMethod, freq, note, profId ->
                 onSaveRecurringRule(
                     editingRecurring?.id ?: 0L,
                     title,
@@ -596,7 +663,8 @@ fun PlanScreen(
                     freq,
                     editingRecurring?.nextDueMillis ?: System.currentTimeMillis(),
                     editingRecurring?.isActive ?: true,
-                    note
+                    note,
+                    profId
                 )
                 showRecurringDialog = false
             },
@@ -608,8 +676,10 @@ fun PlanScreen(
         SavingsGoalEditorDialog(
             existing = editingGoal,
             defaultCurrency = displayCurrency,
-            onSave = { existingId, title, target, saved, curr, note ->
-                onSaveSavingsGoal(existingId, title, target, saved, curr, true, note)
+            userProfiles = uiState.userProfiles,
+            activeProfileId = uiState.activeProfileId,
+            onSave = { existingId, title, target, saved, curr, note, profId ->
+                onSaveSavingsGoal(existingId, title, target, saved, curr, true, note, profId)
                 showGoalDialog = false
                 editingGoal = null
             },

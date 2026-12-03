@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.AppLanguage
+import com.example.data.model.ProfileIds
 import com.example.data.model.ThemePreference
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,7 +26,8 @@ data class UserPreferences(
     val lastSyncWasLive: Boolean = false,
     val reminderEnabled: Boolean = false,
     val reminderHour: Int = 20,
-    val reminderMinute: Int = 0
+    val reminderMinute: Int = 0,
+    val activeProfileId: String = ProfileIds.DEFAULT_ME
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -40,6 +42,7 @@ class UserPreferencesRepository(private val context: Context) {
         val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
         val REMINDER_HOUR = intPreferencesKey("reminder_hour")
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+        val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -60,7 +63,8 @@ class UserPreferencesRepository(private val context: Context) {
             lastSyncWasLive = prefs[Keys.LAST_SYNC_WAS_LIVE] ?: false,
             reminderEnabled = prefs[Keys.REMINDER_ENABLED] ?: false,
             reminderHour = prefs[Keys.REMINDER_HOUR] ?: 20,
-            reminderMinute = prefs[Keys.REMINDER_MINUTE] ?: 0
+            reminderMinute = prefs[Keys.REMINDER_MINUTE] ?: 0,
+            activeProfileId = prefs[Keys.ACTIVE_PROFILE_ID] ?: ProfileIds.DEFAULT_ME
         )
     }
 
@@ -93,5 +97,9 @@ class UserPreferencesRepository(private val context: Context) {
             it[Keys.REMINDER_HOUR] = hour
             it[Keys.REMINDER_MINUTE] = minute
         }
+    }
+
+    suspend fun setActiveProfileId(profileId: String) {
+        context.dataStore.edit { it[Keys.ACTIVE_PROFILE_ID] = profileId }
     }
 }

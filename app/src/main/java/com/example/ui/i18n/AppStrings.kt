@@ -2,6 +2,7 @@ package com.example.ui.i18n
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.data.model.AppLanguage
+import com.example.data.model.FamilyRole
 import com.example.data.model.PaymentMethod
 import com.example.data.model.RecurringFrequency
 import com.example.data.model.ThemePreference
@@ -150,7 +151,19 @@ data class AppStrings(
     val msgExportSuccess: String,
     val msgRestoreSuccess: String,
     val msgActionFailed: String,
-    val msgReminderEnabled: String
+    val msgReminderEnabled: String,
+    // Family Profiles
+    val profilesTitle: String,
+    val allFamilyLabel: String,
+    val switchProfileTitle: String,
+    val addProfileAction: String,
+    val editProfileTitle: String,
+    val profileNameLabel: String,
+    val profileNameHint: String,
+    val profileRoleLabel: String,
+    val profileColorLabel: String,
+    val memberLabel: String,
+    val deleteProfileConfirm: String
 ) {
     fun timeframeLabel(period: TimeframePeriod): String = when (period) {
         TimeframePeriod.DAILY -> daily
@@ -235,6 +248,75 @@ data class AppStrings(
         ThemePreference.SYSTEM -> themeSystem
         ThemePreference.LIGHT -> themeLight
         ThemePreference.DARK -> themeDark
+    }
+
+    fun roleLabel(role: FamilyRole): String = when (role) {
+        FamilyRole.ME -> when (language) {
+            AppLanguage.SINHALA -> "මම"
+            AppLanguage.TAMIL -> "நான்"
+            AppLanguage.FRENCH -> "Moi"
+            AppLanguage.GERMAN -> "Ich"
+            AppLanguage.SPANISH -> "Yo"
+            AppLanguage.ITALIAN -> "Io"
+            AppLanguage.ARABIC -> "أنا"
+            AppLanguage.JAPANESE -> "自分"
+            AppLanguage.ENGLISH -> "Me"
+        }
+        FamilyRole.HUSBAND -> when (language) {
+            AppLanguage.SINHALA -> "ස්වාමිපුරුෂයා"
+            AppLanguage.TAMIL -> "கணவர்"
+            AppLanguage.FRENCH -> "Mari"
+            AppLanguage.GERMAN -> "Ehemann"
+            AppLanguage.SPANISH -> "Esposo"
+            AppLanguage.ITALIAN -> "Marito"
+            AppLanguage.ARABIC -> "الزوج"
+            AppLanguage.JAPANESE -> "夫"
+            AppLanguage.ENGLISH -> "Husband"
+        }
+        FamilyRole.WIFE -> when (language) {
+            AppLanguage.SINHALA -> "බිරිඳ"
+            AppLanguage.TAMIL -> "மனைவி"
+            AppLanguage.FRENCH -> "Épouse"
+            AppLanguage.GERMAN -> "Ehefrau"
+            AppLanguage.SPANISH -> "Esposa"
+            AppLanguage.ITALIAN -> "Moglie"
+            AppLanguage.ARABIC -> "الزوجة"
+            AppLanguage.JAPANESE -> "妻"
+            AppLanguage.ENGLISH -> "Wife"
+        }
+        FamilyRole.CHILD -> when (language) {
+            AppLanguage.SINHALA -> "දරුවා"
+            AppLanguage.TAMIL -> "குழந்தை"
+            AppLanguage.FRENCH -> "Enfant"
+            AppLanguage.GERMAN -> "Kind"
+            AppLanguage.SPANISH -> "Hijo/a"
+            AppLanguage.ITALIAN -> "Figlio/a"
+            AppLanguage.ARABIC -> "الطفل"
+            AppLanguage.JAPANESE -> "子ども"
+            AppLanguage.ENGLISH -> "Child"
+        }
+        FamilyRole.COUSIN -> when (language) {
+            AppLanguage.SINHALA -> "ඥාති"
+            AppLanguage.TAMIL -> "உறவினர்"
+            AppLanguage.FRENCH -> "Cousin(e)"
+            AppLanguage.GERMAN -> "Cousin/e"
+            AppLanguage.SPANISH -> "Primo/a"
+            AppLanguage.ITALIAN -> "Cugino/a"
+            AppLanguage.ARABIC -> "قريب"
+            AppLanguage.JAPANESE -> "いとこ"
+            AppLanguage.ENGLISH -> "Cousin"
+        }
+        FamilyRole.CUSTOM -> when (language) {
+            AppLanguage.SINHALA -> "වෙනත්"
+            AppLanguage.TAMIL -> "மற்றவர்"
+            AppLanguage.FRENCH -> "Autre"
+            AppLanguage.GERMAN -> "Sonstige"
+            AppLanguage.SPANISH -> "Otro"
+            AppLanguage.ITALIAN -> "Altro"
+            AppLanguage.ARABIC -> "آخر"
+            AppLanguage.JAPANESE -> "その他"
+            AppLanguage.ENGLISH -> "Other"
+        }
     }
 }
 
@@ -435,7 +517,18 @@ fun englishStrings(): AppStrings = AppStrings(
     msgExportSuccess = "File exported successfully",
     msgRestoreSuccess = "Backup restored",
     msgActionFailed = "Operation could not be completed",
-    msgReminderEnabled = "Daily notification reminders enabled"
+    msgReminderEnabled = "Daily notification reminders enabled",
+    profilesTitle = "Family Profiles",
+    allFamilyLabel = "All Family",
+    switchProfileTitle = "Switch Family Member",
+    addProfileAction = "+ Add Member",
+    editProfileTitle = "Edit Family Member",
+    profileNameLabel = "Member Name",
+    profileNameHint = "e.g., Sarah, Kasun, Maya",
+    profileRoleLabel = "Relationship",
+    profileColorLabel = "Badge Color",
+    memberLabel = "Profile",
+    deleteProfileConfirm = "Delete this profile? Their transactions and goals will safely move to Me."
 )
 
 fun sinhalaStrings(): AppStrings = AppStrings(
@@ -611,7 +704,18 @@ fun sinhalaStrings(): AppStrings = AppStrings(
     msgExportSuccess = "ගොනුව සාර්ථකව සුරැකිණි",
     msgRestoreSuccess = "උපස්ථය ප්‍රතිසාධනය විය",
     msgActionFailed = "ක්‍රියාව සම්පූර්ණ කිරීමට නොහැකි විය",
-    msgReminderEnabled = "දෛනික දැනුම්දීම් සක්‍රීය කරන ලදී"
+    msgReminderEnabled = "දෛනික දැනුම්දීම් සක්‍රීය කරන ලදී",
+    profilesTitle = "පවුලේ පැතිකඩ (Profiles)",
+    allFamilyLabel = "මුළු පවුලම",
+    switchProfileTitle = "පවුලේ සාමාජිකයා තෝරන්න",
+    addProfileAction = "+ සාමාජිකයෙක් එක් කරන්න",
+    editProfileTitle = "සාමාජිකයා සංස්කරණය",
+    profileNameLabel = "නම",
+    profileNameHint = "උදා: කසුන්, අම්මා, දියණිය",
+    profileRoleLabel = "ඥාතිත්වය",
+    profileColorLabel = "වර්ණය",
+    memberLabel = "පැතිකඩ",
+    deleteProfileConfirm = "මෙම සාමාජිකයා ඉවත් කරන්නද? ඔවුන්ගේ සටහන් 'මම' වෙත මාරු වනු ඇත."
 )
 
 fun tamilStrings(): AppStrings = AppStrings(
@@ -777,5 +881,16 @@ fun tamilStrings(): AppStrings = AppStrings(
     msgExportSuccess = "ஏற்றுமதி வெற்றி",
     msgRestoreSuccess = "காப்பு மீட்டமைக்கப்பட்டது",
     msgActionFailed = "செயலை முடிக்க முடியவில்லை",
-    msgReminderEnabled = "தினசரி நினைவூட்டல்கள் இயக்கப்பட்டன"
+    msgReminderEnabled = "தினசரி நினைவூட்டல்கள் இயக்கப்பட்டன",
+    profilesTitle = "குடும்ப சுயவிவரங்கள்",
+    allFamilyLabel = "அனைவரும்",
+    switchProfileTitle = "குடும்ப உறுப்பினரைத் தேர்ந்தெடுக்கவும்",
+    addProfileAction = "+ உறுப்பினர் சேர்க்க",
+    editProfileTitle = "உறுப்பினரைத் திருத்து",
+    profileNameLabel = "பெயர்",
+    profileNameHint = "எ.கா: கவின், மாயா",
+    profileRoleLabel = "உறவுமுறை",
+    profileColorLabel = "நிறம்",
+    memberLabel = "சுயவிவரம்",
+    deleteProfileConfirm = "இந்த சுயவிவரத்தை நீக்கவா? இவரின் பதிவுகள் 'நான்' என்பதற்கு மாற்றப்படும்."
 )

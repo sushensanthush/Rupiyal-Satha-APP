@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.local.RecurringRuleEntity
 import com.example.data.local.TransactionEntity
 import com.example.data.model.CategoryCatalog
+import com.example.data.model.ProfileIds
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.TimeframePeriod
 import com.example.ui.BudgetHealthStatus
@@ -56,6 +57,7 @@ import com.example.ui.FinanceUiState
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.TimeframeStepperBar
 import com.example.ui.components.TransactionRowCard
+import com.example.ui.components.localizedDisplayName
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.LocalFinanceColors
 import com.example.ui.theme.MintBright
@@ -122,8 +124,18 @@ fun DashboardScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
+                                val profileLabel = if (uiState.activeProfileId == ProfileIds.ALL) {
+                                    strings.allFamilyLabel
+                                } else {
+                                    uiState.activeProfile?.localizedDisplayName(strings)
+                                }
+                                val headerTag = if (uiState.userProfiles.size > 1 && profileLabel != null) {
+                                    "$profileLabel • ${strings.timeframeLabel(uiState.activeTimeframe)} • ${strings.netBalance}"
+                                } else {
+                                    "${strings.timeframeLabel(uiState.activeTimeframe)} • ${strings.netBalance}"
+                                }
                                 Text(
-                                    text = "${strings.timeframeLabel(uiState.activeTimeframe)} • ${strings.netBalance}",
+                                    text = headerTag,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = Color(0xFFA7F3D0)
                                 )
@@ -446,12 +458,18 @@ fun DashboardScreen(
                 )
             }
         } else {
+            val showBadges = uiState.activeProfileId == ProfileIds.ALL && uiState.userProfiles.size > 1
+            val profilesById = uiState.userProfiles.associateBy { it.id }
             items(uiState.periodTransactions.take(6), key = { it.id }) { tx ->
+                val badge = if (showBadges) {
+                    profilesById[tx.profileId]?.let { it.localizedDisplayName(strings) to it.colorHex }
+                } else null
                 TransactionRowCard(
                     transaction = tx,
                     displayCurrencyCode = displayCurrency,
                     ratesLkrPerUnit = rates,
                     customCategories = uiState.customCategories,
+                    profileBadge = badge,
                     onClick = { onEditTransaction(tx) },
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )

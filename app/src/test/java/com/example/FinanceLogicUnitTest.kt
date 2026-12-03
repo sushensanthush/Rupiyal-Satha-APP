@@ -7,8 +7,11 @@ import com.example.data.local.RecurringRuleEntity
 import com.example.data.local.RupiyalSathaBackup
 import com.example.data.local.SavingsGoalEntity
 import com.example.data.local.TransactionEntity
+import com.example.data.local.UserProfileEntity
 import com.example.data.model.AppLanguage
 import com.example.data.model.CategoryCatalog
+import com.example.data.model.FamilyRole
+import com.example.data.model.ProfileIds
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.TransactionType
 import com.example.ui.i18n.stringsFor
@@ -37,7 +40,19 @@ class FinanceLogicUnitTest {
     }
 
     @Test
-    fun backupJsonAndCsvSerialization_preservesAllEntities() {
+    fun backupJsonAndCsvSerialization_preservesAllEntitiesAndProfiles() {
+        val me = UserProfileEntity(
+            id = ProfileIds.DEFAULT_ME,
+            name = "Me",
+            roleKey = FamilyRole.ME.key,
+            colorHex = 0xFF102A43L
+        )
+        val wife = UserProfileEntity(
+            id = "wife_1",
+            name = "Amaya",
+            roleKey = FamilyRole.WIFE.key,
+            colorHex = 0xFF0E9F6EL
+        )
         val tx = TransactionEntity(
             id = 1L,
             title = "Colombo Lunch",
@@ -47,13 +62,15 @@ class FinanceLogicUnitTest {
             type = "EXPENSE",
             categoryId = "food",
             paymentMethod = "cash",
-            note = "Rice & Curry"
+            note = "Rice & Curry",
+            profileId = "wife_1"
         )
         val budget = BudgetEntity(
             categoryId = "utilities",
             limitAmountOriginal = 25000.0,
             currencyCode = "LKR",
-            limitInLkr = 25000.0
+            limitInLkr = 25000.0,
+            profileId = "wife_1"
         )
         val rule = RecurringRuleEntity(
             id = 2L,
@@ -65,7 +82,8 @@ class FinanceLogicUnitTest {
             categoryId = "utilities",
             paymentMethod = "lanka_qr",
             frequency = "MONTHLY",
-            nextDueMillis = 1700000000000L
+            nextDueMillis = 1700000000000L,
+            profileId = ProfileIds.DEFAULT_ME
         )
         val customCat = CustomCategoryEntity(
             id = "custom_fiber",
@@ -82,9 +100,11 @@ class FinanceLogicUnitTest {
             targetInLkr = 100000.0,
             savedInLkr = 25000.0,
             reminderEnabled = true,
-            note = "Monthly reserve"
+            note = "Monthly reserve",
+            profileId = "wife_1"
         )
         val backup = RupiyalSathaBackup(
+            userProfiles = listOf(me, wife),
             transactions = listOf(tx),
             budgets = listOf(budget),
             recurringRules = listOf(rule),
@@ -95,19 +115,83 @@ class FinanceLogicUnitTest {
         val json = BackupSerializer.toJson(backup)
         val decoded = BackupSerializer.fromJson(json)
         assertNotNull(decoded)
-        assertEquals(1, decoded!!.transactions.size)
+        assertEquals(3, decoded!!.schemaVersion)
+        assertEquals(2, decoded.userProfiles.size)
+        assertEquals("Amaya", decoded.userProfiles[1].name)
+        assertEquals(FamilyRole.WIFE, decoded.userProfiles[1].familyRole)
+        assertEquals(1, decoded.transactions.size)
         assertEquals("Colombo Lunch", decoded.transactions.first().title)
+        assertEquals("wife_1", decoded.transactions.first().profileId)
         assertEquals(1, decoded.budgets.size)
+        assertEquals("wife_1", decoded.budgets.first().profileId)
         assertEquals(1, decoded.recurringRules.size)
         assertEquals(1, decoded.customCategories.size)
         assertEquals("Fiber Internet", decoded.customCategories.first().name)
         assertEquals(1, decoded.savingsGoals.size)
         assertEquals("Emergency Fund", decoded.savingsGoals.first().title)
+        assertEquals("wife_1", decoded.savingsGoals.first().profileId)
         assertEquals(25000.0, decoded.savingsGoals.first().savedInLkr, 0.001)
 
-        val csv = BackupSerializer.toCsv(listOf(tx))
+        val csv = BackupSerializer.toCsv(listOf(tx), mapOf(me.id to me, wife.id to wife))
+        assertTrue(csv.contains("ID,Date,Profile,Title"))
+        assertTrue(csv.contains("Amaya"))
         assertTrue(csv.contains("Colombo Lunch"))
         assertTrue(csv.contains("1500.00"))
+    }
+
+    @Test
+    fun backupLegacyV2Json_deserializesWithDefaultProfileFallback() {
+        val legacyJson = """
+            {
+              "schemaVersion": 2,
+              "appName": "Rupiyal Satha",
+              "exportedAtMillis": 1700000000000,
+              "transactions": [
+                {
+                  "id": 10,
+                  "title": "Legacy Coffee",
+                  "amountOriginal": 650.0,
+                  "currencyCode": "LKR",
+                  "amountInLkr": 650.0,
+                  "type": "EXPENSE",
+                  "categoryId": "food",
+                  "paymentMethod": "cash"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val decoded = BackupSerializer.fromJson(legacyJson)
+        assertNotNull(decoded)
+        assertEquals(2, decoded!!.schemaVersion)
+        assertTrue(decoded.userProfiles.isEmpty())
+        assertEquals(1, decoded.transactions.size)
+        assertEquals(ProfileIds.DEFAULT_ME, decoded.transactions.first().profileId)
+    }
+
+    @Test
+    fun familyRoleResolutionAnd9LanguageProfileLabels_workCorrectly() {
+        assertEquals(FamilyRole.ME, FamilyRole.fromKey("me"))
+        assertEquals(FamilyRole.HUSBAND, FamilyRole.fromKey("HUSBAND"))
+        assertEquals(FamilyRole.WIFE, FamilyRole.fromKey("Wife"))
+        assertEquals(FamilyRole.CHILD, FamilyRole.fromKey("child"))
+        assertEquals(FamilyRole.COUSIN, FamilyRole.fromKey("COUSIN"))
+        assertEquals(FamilyRole.CUSTOM, FamilyRole.fromKey("unknown_role"))
+
+        val en = stringsFor(AppLanguage.ENGLISH)
+        AppLanguage.entries.forEach { lang ->
+            val s = stringsFor(lang)
+            assertTrue(s.allFamilyLabel.isNotBlank())
+            assertTrue(s.profilesTitle.isNotBlank())
+            assertTrue(s.addProfileAction.isNotBlank())
+            FamilyRole.entries.forEach { role ->
+                assertTrue(s.roleLabel(role).isNotBlank())
+            }
+            if (lang != AppLanguage.ENGLISH) {
+                assertNotEquals(en.allFamilyLabel, s.allFamilyLabel)
+                assertNotEquals(en.roleLabel(FamilyRole.WIFE), s.roleLabel(FamilyRole.WIFE))
+            }
+        }
     }
 
     @Test

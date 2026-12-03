@@ -1,74 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="360" height="720" viewBox="0 0 360 720">
-  <!-- Dimmed backdrop -->
-  <rect x="0" y="0" width="360" height="720" rx="28" fill="#0F172A" fill-opacity="0.35" stroke="#CBD5E1" stroke-width="2"/>
-  <!-- Bottom Sheet Surface -->
-  <rect x="0" y="56" width="360" height="664" rx="26" fill="#FFFFFF"/>
-  <rect x="156" y="70" width="48" height="4" rx="2" fill="#CBD5E1"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="780" viewBox="0 0 380 780">
+  <rect x="0" y="0" width="380" height="780" rx="28" fill="#0B1E33" fill-opacity="0.38" stroke="#D5DEE7" stroke-width="2"/>
 
-  <text x="22" y="104" font-family="sans-serif" font-size="19" font-weight="bold" fill="#0F172A">Add Entry</text>
+  <!-- ModalBottomSheet Surface (#FFFFFF) -->
+  <rect x="0" y="56" width="380" height="724" rx="28" fill="#FFFFFF"/>
+  <rect x="170" y="70" width="40" height="4" rx="2" fill="#D5DEE7"/>
 
-  <!-- Expense / Income Toggle -->
-  <rect x="22" y="120" width="152" height="40" rx="12" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
-  <text x="98" y="145" font-family="sans-serif" font-size="13" font-weight="bold" fill="#DC2626" text-anchor="middle">Expense</text>
-  <rect x="186" y="120" width="152" height="40" rx="12" fill="#F1F5F9"/>
-  <text x="262" y="145" font-family="sans-serif" font-size="13" font-weight="bold" fill="#64748B" text-anchor="middle">Income</text>
+  <text x="22" y="106" font-family="sans-serif" font-size="20" font-weight="bold" fill="#102A43">Add Entry</text>
 
-  <!-- Amount Field -->
-  <rect x="22" y="174" width="316" height="48" rx="12" fill="#FFFFFF" stroke="#0E9F6E" stroke-width="1.5"/>
-  <text x="36" y="203" font-family="sans-serif" font-size="15" font-weight="600" fill="#0F172A">25.00</text>
-  <text x="324" y="202" font-family="sans-serif" font-size="12" font-weight="bold" fill="#0E9F6E" text-anchor="end">EUR</text>
-  <text x="24" y="238" font-family="sans-serif" font-size="11" font-weight="600" fill="#0E9F6E">≈ Rs. 7,875.00</text>
+  <!-- Type Toggle (Expense | Income) -->
+  <rect x="22" y="122" width="162" height="42" rx="14" fill="#D93848" fill-opacity="0.14" stroke="#D93848" stroke-width="1.5"/>
+  <text x="103" y="148" font-family="sans-serif" font-size="13" font-weight="bold" fill="#D93848" text-anchor="middle">Expense</text>
+  <rect x="196" y="122" width="162" height="42" rx="14" fill="#EBF0F6"/>
+  <text x="277" y="148" font-family="sans-serif" font-size="13" font-weight="bold" fill="#52606D" text-anchor="middle">Income</text>
+
+  <!-- Amount Input -->
+  <rect x="22" y="178" width="336" height="50" rx="14" fill="#FFFFFF" stroke="#102A43" stroke-width="1.4"/>
+  <rect x="32" y="170" width="84" height="14" fill="#FFFFFF"/>
+  <text x="36" y="181" font-family="sans-serif" font-size="10.5" font-weight="600" fill="#102A43">Amount (LKR)</text>
+  <text x="36" y="209" font-family="sans-serif" font-size="15" font-weight="bold" fill="#102A43">4850</text>
 
   <!-- Entry Currency FlowRow -->
-  <text x="22" y="262" font-family="sans-serif" font-size="11" font-weight="600" fill="#475569">Entry Currency</text>
-  <rect x="22" y="272" width="66" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="55" y="291" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">LKR Rs.</text>
-  <rect x="94" y="272" width="58" height="30" rx="8" fill="#DBEAFE" stroke="#102A43"/>
-  <text x="123" y="291" font-family="sans-serif" font-size="11" font-weight="bold" fill="#102A43" text-anchor="middle">EUR €</text>
-  <rect x="158" y="272" width="58" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="187" y="291" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">USD $</text>
-  <rect x="222" y="272" width="58" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="251" y="291" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">GBP £</text>
-  <rect x="286" y="272" width="52" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="312" y="291" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">JPY ¥</text>
+  <text x="22" y="248" font-family="sans-serif" font-size="11" font-weight="600" fill="#52606D">Entry Currency</text>
+  <rect x="22" y="256" width="70" height="30" rx="8" fill="#E3ECF6" stroke="#102A43" stroke-opacity="0.4"/>
+  <text x="57" y="275" font-family="sans-serif" font-size="11" font-weight="700" fill="#102A43" text-anchor="middle">LKR Rs.</text>
+  <rect x="98" y="256" width="60" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="128" y="275" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">EUR €</text>
+  <rect x="164" y="256" width="60" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="194" y="275" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">USD $</text>
+  <rect x="230" y="256" width="60" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="260" y="275" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">GBP £</text>
+  <rect x="296" y="256" width="62" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="327" y="275" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">AUD A$</text>
 
-  <!-- Title Field -->
-  <rect x="22" y="314" width="316" height="44" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
-  <text x="36" y="341" font-family="sans-serif" font-size="13" fill="#0F172A">Monthly Fiber Internet</text>
+  <!-- Title Input -->
+  <rect x="22" y="298" width="336" height="46" rx="14" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="36" y="326" font-family="sans-serif" font-size="13" fill="#102A43">CEB Electricity Bill</text>
 
-  <!-- Categories FlowRow -->
-  <text x="22" y="380" font-family="sans-serif" font-size="11" font-weight="600" fill="#475569">Category</text>
-  <rect x="22" y="390" width="96" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="70" y="410" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Food &amp; Dining</text>
-  <rect x="124" y="390" width="84" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="166" y="410" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Groceries</text>
-  <rect x="214" y="390" width="112" height="32" rx="8" fill="#DCFCE7" stroke="#0E9F6E" stroke-width="1.5"/>
-  <text x="270" y="410" font-family="sans-serif" font-size="11" font-weight="bold" fill="#065F46" text-anchor="middle">⚡ Utility &amp; Bills</text>
-
-  <rect x="22" y="428" width="98" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="71" y="448" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Transport</text>
-  <rect x="126" y="428" width="88" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="170" y="448" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Housing</text>
-  <rect x="220" y="428" width="114" height="32" rx="8" fill="#EFF6FF" stroke="#1D4ED8"/>
-  <text x="277" y="448" font-family="sans-serif" font-size="11" font-weight="bold" fill="#1D4ED8" text-anchor="middle">+ Add Category</text>
+  <!-- Category FlowRow (including Utility & Bills + Add Category) -->
+  <text x="22" y="366" font-family="sans-serif" font-size="11" font-weight="600" fill="#52606D">Category</text>
+  <rect x="22" y="376" width="104" height="30" rx="8" fill="#E3ECF6" stroke="#0E9F6E" stroke-width="1.2"/>
+  <text x="74" y="395" font-family="sans-serif" font-size="11" font-weight="700" fill="#034732" text-anchor="middle">⚡ Utility &amp; Bills</text>
+  <rect x="132" y="376" width="102" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="183" y="395" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">Food &amp; Dining</text>
+  <rect x="240" y="376" width="84" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="282" y="395" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">Groceries</text>
+  <rect x="22" y="414" width="112" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="78" y="433" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">Transport &amp; Fuel</text>
+  <rect x="140" y="414" width="108" height="30" rx="8" fill="#F6F8FB" stroke="#0E9F6E" stroke-dasharray="3 2"/>
+  <text x="194" y="433" font-family="sans-serif" font-size="11" font-weight="600" fill="#0E9F6E" text-anchor="middle">+ Add Category</text>
 
   <!-- Payment Method FlowRow -->
-  <text x="22" y="484" font-family="sans-serif" font-size="11" font-weight="600" fill="#475569">Payment Method</text>
-  <rect x="22" y="494" width="66" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="55" y="514" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Cash</text>
-  <rect x="94" y="494" width="86" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="137" y="514" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Bank Card</text>
-  <rect x="186" y="494" width="124" height="32" rx="8" fill="#DBEAFE" stroke="#102A43" stroke-width="1.5"/>
-  <text x="248" y="514" font-family="sans-serif" font-size="11" font-weight="bold" fill="#102A43" text-anchor="middle">LankaQR / Digital</text>
+  <text x="22" y="468" font-family="sans-serif" font-size="11" font-weight="600" fill="#52606D">Payment Method</text>
+  <rect x="22" y="478" width="58" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="51" y="497" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">Cash</text>
+  <rect x="86" y="478" width="84" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="128" y="497" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">Bank Card</text>
+  <rect x="176" y="478" width="122" height="30" rx="8" fill="#E3ECF6" stroke="#102A43" stroke-opacity="0.45"/>
+  <text x="237" y="497" font-family="sans-serif" font-size="11" font-weight="700" fill="#102A43" text-anchor="middle">LankaQR / Digital</text>
 
-  <rect x="22" y="532" width="108" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
-  <text x="76" y="552" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Bank Transfer</text>
+  <!-- Family Profile Selector FlowRow -->
+  <text x="22" y="532" font-family="sans-serif" font-size="11" font-weight="600" fill="#52606D">Profile</text>
+  <rect x="22" y="542" width="56" height="30" rx="8" fill="#E3ECF6" stroke="#102A43" stroke-opacity="0.45"/>
+  <text x="50" y="561" font-family="sans-serif" font-size="11" font-weight="700" fill="#102A43" text-anchor="middle">Me</text>
+  <rect x="84" y="542" width="64" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="116" y="561" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">Wife</text>
+  <rect x="154" y="542" width="76" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="192" y="561" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">Husband</text>
+  <rect x="236" y="542" width="64" height="30" rx="8" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="268" y="561" font-family="sans-serif" font-size="11" fill="#102A43" text-anchor="middle">Child</text>
 
-  <!-- Date Picker -->
-  <rect x="22" y="580" width="316" height="40" rx="12" fill="none" stroke="#CBD5E1"/>
-  <text x="180" y="605" font-family="sans-serif" font-size="12" font-weight="600" fill="#102A43" text-anchor="middle">📅 Date: Thu, 03 Dec 2026</text>
+  <!-- Date Button -->
+  <rect x="22" y="586" width="336" height="40" rx="14" fill="none" stroke="#D5DEE7"/>
+  <text x="190" y="611" font-family="sans-serif" font-size="12" font-weight="600" fill="#102A43" text-anchor="middle">Date: Thu, 03 Dec 2026</text>
 
-  <!-- Save Button -->
-  <rect x="22" y="642" width="316" height="48" rx="14" fill="#102A43"/>
-  <text x="180" y="671" font-family="sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Save</text>
+  <!-- Note Input -->
+  <rect x="22" y="636" width="336" height="44" rx="14" fill="#FFFFFF" stroke="#D5DEE7"/>
+  <text x="36" y="662" font-family="sans-serif" font-size="12" fill="#52606D">Note (Monthly CEB bill - Home)</text>
+
+  <!-- Save CTA -->
+  <rect x="22" y="694" width="336" height="52" rx="16" fill="#102A43"/>
+  <text x="190" y="725" font-family="sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Save</text>
 </svg>

@@ -37,12 +37,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.local.TransactionEntity
 import com.example.data.model.CategoryCatalog
+import com.example.data.model.ProfileIds
 import com.example.data.model.TimeframePeriod
 import com.example.data.model.TransactionType
 import com.example.ui.FinanceUiState
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.TimeframeStepperBar
 import com.example.ui.components.TransactionRowCard
+import com.example.ui.components.localizedDisplayName
 import com.example.ui.i18n.LocalAppStrings
 
 @Composable
@@ -180,12 +182,18 @@ fun LedgerScreen(
                 )
             }
         } else {
+            val showBadges = uiState.activeProfileId == ProfileIds.ALL && uiState.userProfiles.size > 1
+            val profilesById = uiState.userProfiles.associateBy { it.id }
             items(uiState.filteredLedgerTransactions, key = { it.id }) { tx ->
+                val badge = if (showBadges) {
+                    profilesById[tx.profileId]?.let { it.localizedDisplayName(strings) to it.colorHex }
+                } else null
                 TransactionRowCard(
                     transaction = tx,
                     displayCurrencyCode = uiState.preferences.displayCurrency,
                     ratesLkrPerUnit = uiState.ratesLkrPerUnit,
                     customCategories = uiState.customCategories,
+                    profileBadge = badge,
                     onClick = { onEditTransaction(tx) },
                     onDeleteClick = { pendingDeleteTx = tx },
                     modifier = Modifier.padding(horizontal = 16.dp)
