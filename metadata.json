@@ -1,0 +1,6 @@
+{
+  "name": "Rupiyal Satha",
+  "description": "Strictly local, bilingual (English & Sinhala) personal expense and income tracker with multi-currency live exchange rates, daily/monthly/yearly analytics, budgets, recurring bills, and CSV/JSON backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

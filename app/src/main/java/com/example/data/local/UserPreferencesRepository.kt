@@ -1,0 +1,97 @@
+package com.example.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.model.AppLanguage
+import com.example.data.model.ThemePreference
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "rupiyal_satha_prefs")
+
+data class UserPreferences(
+    val language: AppLanguage = AppLanguage.ENGLISH,
+    val displayCurrency: String = "LKR",
+    val themePreference: ThemePreference = ThemePreference.LIGHT,
+    val autoFetchRates: Boolean = true,
+    val lastRateSyncMillis: Long = 0L,
+    val lastSyncWasLive: Boolean = false,
+    val reminderEnabled: Boolean = false,
+    val reminderHour: Int = 20,
+    val reminderMinute: Int = 0
+)
+
+class UserPreferencesRepository(private val context: Context) {
+
+    private object Keys {
+        val LANGUAGE = stringPreferencesKey("language")
+        val DISPLAY_CURRENCY = stringPreferencesKey("display_currency")
+        val THEME_PREFERENCE = stringPreferencesKey("theme_preference")
+        val AUTO_FETCH_RATES = booleanPreferencesKey("auto_fetch_rates")
+        val LAST_RATE_SYNC = longPreferencesKey("last_rate_sync")
+        val LAST_SYNC_WAS_LIVE = booleanPreferencesKey("last_sync_was_live")
+        val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
+        val REMINDER_HOUR = intPreferencesKey("reminder_hour")
+        val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+    }
+
+    val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
+        val language = runCatching {
+            AppLanguage.valueOf(prefs[Keys.LANGUAGE] ?: AppLanguage.ENGLISH.name)
+        }.getOrDefault(AppLanguage.ENGLISH)
+
+        val theme = runCatching {
+            ThemePreference.valueOf(prefs[Keys.THEME_PREFERENCE] ?: ThemePreference.LIGHT.name)
+        }.getOrDefault(ThemePreference.LIGHT)
+
+        UserPreferences(
+            language = language,
+            displayCurrency = prefs[Keys.DISPLAY_CURRENCY] ?: "LKR",
+            themePreference = theme,
+            autoFetchRates = prefs[Keys.AUTO_FETCH_RATES] ?: true,
+            lastRateSyncMillis = prefs[Keys.LAST_RATE_SYNC] ?: 0L,
+            lastSyncWasLive = prefs[Keys.LAST_SYNC_WAS_LIVE] ?: false,
+            reminderEnabled = prefs[Keys.REMINDER_ENABLED] ?: false,
+            reminderHour = prefs[Keys.REMINDER_HOUR] ?: 20,
+            reminderMinute = prefs[Keys.REMINDER_MINUTE] ?: 0
+        )
+    }
+
+    suspend fun setLanguage(language: AppLanguage) {
+        context.dataStore.edit { it[Keys.LANGUAGE] = language.name }
+    }
+
+    suspend fun setDisplayCurrency(currencyCode: String) {
+        context.dataStore.edit { it[Keys.DISPLAY_CURRENCY] = currencyCode }
+    }
+
+    suspend fun setThemePreference(theme: ThemePreference) {
+        context.dataStore.edit { it[Keys.THEME_PREFERENCE] = theme.name }
+    }
+
+    suspend fun setAutoFetchRates(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_FETCH_RATES] = enabled }
+    }
+
+    suspend fun updateRateSyncStatus(timestampMillis: Long, wasLive: Boolean) {
+        context.dataStore.edit {
+            it[Keys.LAST_RATE_SYNC] = timestampMillis
+            it[Keys.LAST_SYNC_WAS_LIVE] = wasLive
+        }
+    }
+
+    suspend fun setReminderSettings(enabled: Boolean, hour: Int = 20, minute: Int = 0) {
+        context.dataStore.edit {
+            it[Keys.REMINDER_ENABLED] = enabled
+            it[Keys.REMINDER_HOUR] = hour
+            it[Keys.REMINDER_MINUTE] = minute
+        }
+    }
+}
