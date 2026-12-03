@@ -1,7 +1,6 @@
 <div align="center">
 
 <img src="app/src/main/res/drawable/splash_logo.png" alt="Rupiyal Satha Logo" width="180" />
-<br/>
 
 # Rupiyal Satha (රුපියල් සත)
 
