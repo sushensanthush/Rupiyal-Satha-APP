@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="720" viewBox="0 0 360 720">
+  <!-- Dimmed backdrop -->
+  <rect x="0" y="0" width="360" height="720" rx="28" fill="#0F172A" fill-opacity="0.35" stroke="#CBD5E1" stroke-width="2"/>
+  <!-- Bottom Sheet Surface -->
+  <rect x="0" y="56" width="360" height="664" rx="26" fill="#FFFFFF"/>
+  <rect x="156" y="70" width="48" height="4" rx="2" fill="#CBD5E1"/>
+
+  <text x="22" y="104" font-family="sans-serif" font-size="19" font-weight="bold" fill="#0F172A">Add Entry</text>
+
+  <!-- Expense / Income Toggle -->
+  <rect x="22" y="120" width="152" height="40" rx="12" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="98" y="145" font-family="sans-serif" font-size="13" font-weight="bold" fill="#DC2626" text-anchor="middle">Expense</text>
+  <rect x="186" y="120" width="152" height="40" rx="12" fill="#F1F5F9"/>
+  <text x="262" y="145" font-family="sans-serif" font-size="13" font-weight="bold" fill="#64748B" text-anchor="middle">Income</text>
+
+  <!-- Amount Field -->
+  <rect x="22" y="174" width="316" height="48" rx="12" fill="#FFFFFF" stroke="#0E9F6E" stroke-width="1.5"/>
+  <text x="36" y="203" font-family="sans-serif" font-size="15" font-weight="600" fill="#0F172A">25.00</text>
+  <text x="324" y="202" font-family="sans-serif" font-size="12" font-weight="bold" fill="#0E9F6E" text-anchor="end">EUR</text>
+  <text x="24" y="238" font-family="sans-serif" font-size="11" font-weight="600" fill="#0E9F6E">≈ Rs. 7,875.00</text>
+
+  <!-- Entry Currency FlowRow -->
+  <text x="22" y="262" font-family="sans-serif" font-size="11" font-weight="600" fill="#475569">Entry Currency</text>
+  <rect x="22" y="272" width="66" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="55" y="291" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">LKR Rs.</text>
+  <rect x="94" y="272" width="58" height="30" rx="8" fill="#DBEAFE" stroke="#102A43"/>
+  <text x="123" y="291" font-family="sans-serif" font-size="11" font-weight="bold" fill="#102A43" text-anchor="middle">EUR €</text>
+  <rect x="158" y="272" width="58" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="187" y="291" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">USD $</text>
+  <rect x="222" y="272" width="58" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="251" y="291" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">GBP £</text>
+  <rect x="286" y="272" width="52" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="312" y="291" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">JPY ¥</text>
+
+  <!-- Title Field -->
+  <rect x="22" y="314" width="316" height="44" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="36" y="341" font-family="sans-serif" font-size="13" fill="#0F172A">Monthly Fiber Internet</text>
+
+  <!-- Categories FlowRow -->
+  <text x="22" y="380" font-family="sans-serif" font-size="11" font-weight="600" fill="#475569">Category</text>
+  <rect x="22" y="390" width="96" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="70" y="410" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Food &amp; Dining</text>
+  <rect x="124" y="390" width="84" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="166" y="410" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Groceries</text>
+  <rect x="214" y="390" width="112" height="32" rx="8" fill="#DCFCE7" stroke="#0E9F6E" stroke-width="1.5"/>
+  <text x="270" y="410" font-family="sans-serif" font-size="11" font-weight="bold" fill="#065F46" text-anchor="middle">⚡ Utility &amp; Bills</text>
+
+  <rect x="22" y="428" width="98" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="71" y="448" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Transport</text>
+  <rect x="126" y="428" width="88" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="170" y="448" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Housing</text>
+  <rect x="220" y="428" width="114" height="32" rx="8" fill="#EFF6FF" stroke="#1D4ED8"/>
+  <text x="277" y="448" font-family="sans-serif" font-size="11" font-weight="bold" fill="#1D4ED8" text-anchor="middle">+ Add Category</text>
+
+  <!-- Payment Method FlowRow -->
+  <text x="22" y="484" font-family="sans-serif" font-size="11" font-weight="600" fill="#475569">Payment Method</text>
+  <rect x="22" y="494" width="66" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="55" y="514" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Cash</text>
+  <rect x="94" y="494" width="86" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="137" y="514" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Bank Card</text>
+  <rect x="186" y="494" width="124" height="32" rx="8" fill="#DBEAFE" stroke="#102A43" stroke-width="1.5"/>
+  <text x="248" y="514" font-family="sans-serif" font-size="11" font-weight="bold" fill="#102A43" text-anchor="middle">LankaQR / Digital</text>
+
+  <rect x="22" y="532" width="108" height="32" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="76" y="552" font-family="sans-serif" font-size="11" fill="#0F172A" text-anchor="middle">Bank Transfer</text>
+
+  <!-- Date Picker -->
+  <rect x="22" y="580" width="316" height="40" rx="12" fill="none" stroke="#CBD5E1"/>
+  <text x="180" y="605" font-family="sans-serif" font-size="12" font-weight="600" fill="#102A43" text-anchor="middle">📅 Date: Thu, 03 Dec 2026</text>
+
+  <!-- Save Button -->
+  <rect x="22" y="642" width="316" height="48" rx="14" fill="#102A43"/>
+  <text x="180" y="671" font-family="sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Save</text>
+</svg>

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="720" viewBox="0 0 360 720">
+  <defs>
+    <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F3A"/>
+      <stop offset="100%" stop-color="#134E4A"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Phone Frame Background -->
+  <rect x="0" y="0" width="360" height="720" rx="28" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+
+  <!-- Status Bar -->
+  <text x="24" y="26" font-family="sans-serif" font-size="11" font-weight="600" fill="#0F172A">9:41</text>
+  <circle cx="180" cy="22" r="5" fill="#0F172A"/>
+  <rect x="306" y="16" width="22" height="10" rx="2" fill="none" stroke="#0F172A" stroke-width="1.2"/>
+  <rect x="308" y="18" width="16" height="6" rx="1" fill="#0E9F6E"/>
+
+  <!-- Top App Bar (Clean Title Only + Controls) -->
+  <text x="20" y="62" font-family="serif" font-size="20" font-weight="bold" fill="#0F172A">Rupiyal Satha</text>
+  <rect x="196" y="44" width="54" height="26" rx="13" fill="#DCFCE7" stroke="#0E9F6E" stroke-width="1"/>
+  <text x="223" y="61" font-family="sans-serif" font-size="11" font-weight="bold" fill="#065F46" text-anchor="middle">LKR</text>
+  <rect x="256" y="44" width="40" height="26" rx="13" fill="#DBEAFE"/>
+  <text x="276" y="61" font-family="sans-serif" font-size="11" font-weight="bold" fill="#1E3A8A" text-anchor="middle">EN</text>
+  <circle cx="312" cy="57" r="11" fill="#F1F5F9"/>
+  <circle cx="312" cy="57" r="4" fill="none" stroke="#475569" stroke-width="1.5"/>
+  <circle cx="338" cy="57" r="11" fill="#F1F5F9"/>
+  <circle cx="338" cy="57" r="4" fill="none" stroke="#0F172A" stroke-width="1.5"/>
+
+  <!-- Timeframe Switcher -->
+  <rect x="16" y="84" width="328" height="38" rx="14" fill="#E2E8F0"/>
+  <rect x="128" y="88" width="104" height="30" rx="10" fill="#102A43"/>
+  <text x="72" y="107" font-family="sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="middle">Daily</text>
+  <text x="180" y="107" font-family="sans-serif" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">Monthly</text>
+  <text x="288" y="107" font-family="sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="middle">Yearly</text>
+
+  <!-- Date Stepper -->
+  <text x="28" y="146" font-family="sans-serif" font-size="16" font-weight="bold" fill="#0F172A">&lt;</text>
+  <rect x="120" y="130" width="120" height="26" rx="13" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="180" y="147" font-family="sans-serif" font-size="11" font-weight="600" fill="#0F172A" text-anchor="middle">December 2026</text>
+  <text x="328" y="146" font-family="sans-serif" font-size="16" font-weight="bold" fill="#0F172A" text-anchor="end">&gt;</text>
+
+  <!-- Hero Balance Card -->
+  <rect x="16" y="168" width="328" height="164" rx="22" fill="url(#heroGrad)" filter="url(#cardShadow)"/>
+  <text x="34" y="194" font-family="sans-serif" font-size="11" font-weight="600" fill="#A7F3D0">Monthly • Net Balance</text>
+  <text x="34" y="228" font-family="sans-serif" font-size="26" font-weight="bold" fill="#FFFFFF">Rs. 142,500.00</text>
+  <!-- Savings Badge -->
+  <rect x="260" y="186" width="66" height="44" rx="12" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.5"/>
+  <text x="293" y="202" font-family="sans-serif" font-size="9" fill="#D1FAE5" text-anchor="middle">Savings</text>
+  <text x="293" y="220" font-family="sans-serif" font-size="15" font-weight="bold" fill="#6EE7B7" text-anchor="middle">58%</text>
+
+  <!-- Income / Expenses Sub-Cards -->
+  <rect x="32" y="252" width="142" height="62" rx="14" fill="#FFFFFF" fill-opacity="0.14"/>
+  <circle cx="52" cy="283" r="13" fill="#4ADE80" fill-opacity="0.25"/>
+  <text x="72" y="276" font-family="sans-serif" font-size="10" fill="#CBD5E1">Income</text>
+  <text x="72" y="294" font-family="sans-serif" font-size="12" font-weight="bold" fill="#FFFFFF">Rs. 245,000</text>
+
+  <rect x="186" y="252" width="142" height="62" rx="14" fill="#FFFFFF" fill-opacity="0.14"/>
+  <circle cx="206" cy="283" r="13" fill="#FCA5A5" fill-opacity="0.25"/>
+  <text x="226" y="276" font-family="sans-serif" font-size="10" fill="#CBD5E1">Expenses</text>
+  <text x="226" y="294" font-family="sans-serif" font-size="12" font-weight="bold" fill="#FFFFFF">Rs. 102,500</text>
+
+  <!-- Recent Activity Header -->
+  <text x="20" y="362" font-family="sans-serif" font-size="15" font-weight="bold" fill="#0F172A">Recent Activity</text>
+  <text x="336" y="362" font-family="sans-serif" font-size="12" font-weight="600" fill="#0E9F6E" text-anchor="end">View All</text>
+
+  <!-- Transaction Card 1 -->
+  <rect x="16" y="376" width="328" height="68" rx="16" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="28" y="390" width="40" height="40" rx="12" fill="#0E9F6E" fill-opacity="0.15"/>
+  <text x="48" y="415" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#0E9F6E">⚡</text>
+  <text x="78" y="405" font-family="sans-serif" font-size="13" font-weight="bold" fill="#0F172A">CEB Electricity Bill</text>
+  <text x="78" y="423" font-family="sans-serif" font-size="10" fill="#64748B">Utility &amp; Bills • LankaQR</text>
+  <text x="328" y="410" font-family="sans-serif" font-size="13" font-weight="bold" fill="#DC2626" text-anchor="end">-Rs. 4,850.00</text>
+
+  <!-- Transaction Card 2 -->
+  <rect x="16" y="454" width="328" height="68" rx="16" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="28" y="468" width="40" height="40" rx="12" fill="#2E8B57" fill-opacity="0.15"/>
+  <text x="48" y="493" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#2E8B57">🛒</text>
+  <text x="78" y="483" font-family="sans-serif" font-size="13" font-weight="bold" fill="#0F172A">Keells Super Groceries</text>
+  <text x="78" y="501" font-family="sans-serif" font-size="10" fill="#64748B">Groceries • Bank Card</text>
+  <text x="328" y="488" font-family="sans-serif" font-size="13" font-weight="bold" fill="#DC2626" text-anchor="end">-Rs. 8,240.00</text>
+
+  <!-- Transaction Card 3 -->
+  <rect x="16" y="532" width="328" height="68" rx="16" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="28" y="546" width="40" height="40" rx="12" fill="#0E9F6E" fill-opacity="0.15"/>
+  <text x="48" y="571" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#0E9F6E">💶</text>
+  <text x="78" y="561" font-family="sans-serif" font-size="13" font-weight="bold" fill="#0F172A">Client Retainer (EUR)</text>
+  <text x="78" y="579" font-family="sans-serif" font-size="10" fill="#64748B">Business &amp; Side • Bank Transfer</text>
+  <text x="328" y="564" font-family="sans-serif" font-size="13" font-weight="bold" fill="#0E9F6E" text-anchor="end">+Rs. 157,500.00</text>
+  <text x="328" y="581" font-family="sans-serif" font-size="9" fill="#64748B" text-anchor="end">Orig: €500.00</text>
+
+  <!-- FAB -->
+  <rect x="292" y="588" width="52" height="52" rx="16" fill="#0E9F6E" filter="url(#cardShadow)"/>
+  <text x="318" y="622" font-family="sans-serif" font-size="26" font-weight="bold" fill="#FFFFFF" text-anchor="middle">+</text>
+
+  <!-- Floating Pill Bottom Bar -->
+  <rect x="16" y="650" width="328" height="54" rx="26" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#cardShadow)"/>
+  <rect x="24" y="656" width="74" height="42" rx="20" fill="#DBEAFE"/>
+  <text x="61" y="682" font-family="sans-serif" font-size="11" font-weight="bold" fill="#102A43" text-anchor="middle">Home</text>
+  <text x="138" y="682" font-family="sans-serif" font-size="11" font-weight="600" fill="#64748B" text-anchor="middle">Ledger</text>
+  <text x="218" y="682" font-family="sans-serif" font-size="11" font-weight="600" fill="#64748B" text-anchor="middle">Analytics</text>
+  <text x="298" y="682" font-family="sans-serif" font-size="11" font-weight="600" fill="#64748B" text-anchor="middle">Plan</text>
+</svg>
