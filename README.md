@@ -2,7 +2,6 @@
 
 <img src="app/src/main/res/drawable/splash_logo.png" alt="Rupiyal Satha Logo" width="180" />
 <br/>
-<img src="app/src/main/res/drawable/ic_rupiyal_satha_icon.png" alt="Rupiyal Satha App Icon" width="64" />
 
 # Rupiyal Satha (රුපියල් සත)
 
