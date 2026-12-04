@@ -58,7 +58,7 @@ Every profile, transaction, budget, recurring bill, custom category, and savings
   - Recurring bills & income (Weekly / Monthly / Yearly) with one-tap **Log Now** prompts when due.
   - **Save Up Goals** with progress tracking, deposits, goal-reached badges, and scheduled **Daily 8:00 PM Notification Reminders** (`AlarmManager` + `POST_NOTIFICATIONS` runtime flow).
 - **Portable CSV & JSON Backups**: Export Excel/Google Sheets-ready `.csv` spreadsheets (with a `Profile` column) or full `.json` backups (schema v3) and restore via Android's zero-permission Storage Access Framework (SAF).
-- **Animated Splash & Custom Wallet Branding**: Choreographed Compose splash screen with spring-animated wallet logo reveal, pulsing emerald aura, orbiting Canvas arc, staggered `Playfair Display` & `Noto Sans Sinhala` typography, and matching custom adaptive launcher icons.
+- **Editorial Fintech Splash & Custom Wallet Branding**: Crisp white editorial Compose launch screen featuring a grounded wallet mark with specular sheen sweep, staggered `Playfair Display` & `Noto Sans Sinhala` typography, and a thin emerald progress indicator matching the custom adaptive launcher icons.
 - **Clean Light-Default Banking Theme**: Deep Banking Navy (`#102A43`), Mint Green (`#0E9F6E`), and Crisp Slate (`#F6F8FB` / `#FFFFFF`) with `Light` default, plus `Dark` and `System` modes, adaptive edge-to-edge system bars, and floating pill navigation (`NavigationRail` on tablets/foldables >= `700dp`).
 
 ---
@@ -70,7 +70,7 @@ Every profile, transaction, budget, recurring bill, custom category, and savings
 | Animated Splash | Home Dashboard & Family Bar | Analytics & Charts | Plan • Save Up & Reminders | Add Entry Sheet (`FlowRow`) |
 | :---: | :---: | :---: | :---: | :---: |
 | <img src="docs/screenshots/screen_splash.png" alt="Animated Splash Screen Preview" width="175"/> | <img src="docs/screenshots/screen_home.png" alt="Home Dashboard Preview" width="175"/> | <img src="docs/screenshots/screen_analytics.png" alt="Analytics Preview" width="175"/> | <img src="docs/screenshots/screen_save_up.png" alt="Save Up Goals Preview" width="175"/> | <img src="docs/screenshots/screen_add_entry.png" alt="Add Entry Bottom Sheet Preview" width="175"/> |
-| Spring wallet logo, pulsing aura, orbiting Canvas ring & staggered titles | Family switcher strip, hero net balance, member badges & floating pill bar | Interactive donut breakdown, cashflow bars & localized spending insights | Daily 8:00 PM reminders card, Save-Up progress & member badges | Non-blocking `FlowRow` currency, category, payment & profile chips |
+| Crisp white editorial canvas, specular sheen logo reveal, bilingual wordmark & thin progress bar | Family switcher strip, hero net balance, member badges & floating pill bar | Interactive donut breakdown, cashflow bars & localized spending insights | Daily 8:00 PM reminders card, Save-Up progress & member badges | Non-blocking `FlowRow` currency, category, payment & profile chips |
 
 ---
 

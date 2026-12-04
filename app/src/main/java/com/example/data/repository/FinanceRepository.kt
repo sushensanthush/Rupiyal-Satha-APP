@@ -58,22 +58,21 @@ class FinanceRepository(
 
     val exchangeRatesMap: Flow<Map<String, Double>> = exchangeRateDao.observeAllRates().map { list ->
         val map = SupportedCurrencies.all.associate { it.code to it.defaultLkrPerUnit }.toMutableMap()
-        list.forEach { entity ->
-            if (entity.lkrPerUnit > 0.0) {
-                map[entity.currencyCode] = entity.lkrPerUnit
+        list.forEach { rate ->
+            if (rate.lkrPerUnit > 0.0) {
+                map[rate.currencyCode] = rate.lkrPerUnit
             }
         }
         map["LKR"] = 1.0
         map
     }
 
-    suspend fun ensureDefaultProfileSeeded(defaultName: String = "Me") {
-        val existing = userProfileDao.getAllProfilesOnce()
-        if (existing.isEmpty()) {
+    suspend fun ensureDefaultProfileSeeded() = withContext(Dispatchers.IO) {
+        if (userProfileDao.getAllProfilesOnce().isEmpty()) {
             userProfileDao.upsert(
                 UserProfileEntity(
                     id = ProfileIds.DEFAULT_ME,
-                    name = defaultName,
+                    name = "Me",
                     roleKey = FamilyRole.ME.key,
                     colorHex = ProfileIds.PRESET_COLORS.first()
                 )
@@ -81,23 +80,8 @@ class FinanceRepository(
         }
     }
 
-    suspend fun upsertUserProfile(profile: UserProfileEntity) = userProfileDao.upsert(profile)
-
-    suspend fun deleteUserProfile(profileId: String) {
-        if (profileId == ProfileIds.DEFAULT_ME) return
-        ensureDefaultProfileSeeded()
-        transactionDao.reassignProfile(profileId, ProfileIds.DEFAULT_ME)
-        recurringRuleDao.reassignProfile(profileId, ProfileIds.DEFAULT_ME)
-        savingsGoalDao.reassignProfile(profileId, ProfileIds.DEFAULT_ME)
-        budgetDao.deleteByProfileId(profileId)
-        userProfileDao.deleteById(profileId)
-    }
-
-    suspend fun setActiveProfileId(profileId: String) = preferencesRepository.setActiveProfileId(profileId)
-
-    suspend fun ensureDefaultRatesSeeded() {
-        val existing = exchangeRateDao.getAllRatesOnce()
-        if (existing.isEmpty()) {
+    suspend fun ensureDefaultRatesSeeded() = withContext(Dispatchers.IO) {
+        if (exchangeRateDao.getAllRatesOnce().isEmpty()) {
             val now = System.currentTimeMillis()
             val defaults = SupportedCurrencies.all.map { spec ->
                 ExchangeRateEntity(
@@ -111,39 +95,153 @@ class FinanceRepository(
         }
     }
 
-    suspend fun syncLiveExchangeRates(): Boolean = withContext(Dispatchers.IO) {
-        ensureDefaultRatesSeeded()
-        val response = runCatching { exchangeRateApi.getLatestLkrRates() }.getOrNull()
-        if (response != null && response.result.equals("success", ignoreCase = true) && response.rates.isNotEmpty()) {
-            val now = System.currentTimeMillis()
-            val updatedEntities = SupportedCurrencies.all.mapNotNull { spec ->
-                if (spec.code == "LKR") {
-                    ExchangeRateEntity("LKR", 1.0, now, isLive = true)
-                } else {
-                    val rateFromLkr = response.rates[spec.code]
-                    if (rateFromLkr != null && rateFromLkr > 0.0) {
-                        ExchangeRateEntity(
-                            currencyCode = spec.code,
-                            lkrPerUnit = 1.0 / rateFromLkr,
-                            updatedAtMillis = now,
-                            isLive = true
-                        )
-                    } else {
-                        null
-                    }
-                }
-            }
-            if (updatedEntities.isNotEmpty()) {
-                exchangeRateDao.upsertAll(updatedEntities)
-                preferencesRepository.updateRateSyncStatus(now, wasLive = true)
-                return@withContext true
-            }
-        }
-        false
+    suspend fun setActiveProfileId(profileId: String) {
+        preferencesRepository.setActiveProfileId(profileId)
     }
 
-    suspend fun saveCustomRate(currencyCode: String, lkrPerUnit: Double) {
-        if (currencyCode == "LKR" || lkrPerUnit <= 0.0) return
+    suspend fun upsertUserProfile(profile: UserProfileEntity) = withContext(Dispatchers.IO) {
+        userProfileDao.upsert(profile)
+    }
+
+    suspend fun deleteUserProfile(profileId: String) = withContext(Dispatchers.IO) {
+        if (profileId == ProfileIds.DEFAULT_ME) return@withContext
+        ensureDefaultProfileSeeded()
+        transactionDao.reassignProfile(profileId, ProfileIds.DEFAULT_ME)
+        recurringRuleDao.reassignProfile(profileId, ProfileIds.DEFAULT_ME)
+        savingsGoalDao.reassignProfile(profileId, ProfileIds.DEFAULT_ME)
+        budgetDao.deleteByProfileId(profileId)
+        userProfileDao.deleteById(profileId)
+    }
+
+    suspend fun addOrUpdateTransaction(entity: TransactionEntity) = withContext(Dispatchers.IO) {
+        if (entity.id == 0L) {
+            transactionDao.insert(entity)
+        } else {
+            transactionDao.update(entity)
+        }
+    }
+
+    suspend fun deleteTransaction(id: Long) = withContext(Dispatchers.IO) {
+        transactionDao.deleteById(id)
+    }
+
+    suspend fun upsertCustomCategory(category: CustomCategoryEntity) = withContext(Dispatchers.IO) {
+        customCategoryDao.upsert(category)
+    }
+
+    suspend fun deleteCustomCategory(id: String) = withContext(Dispatchers.IO) {
+        customCategoryDao.deleteById(id)
+    }
+
+    suspend fun upsertBudget(budget: BudgetEntity) = withContext(Dispatchers.IO) {
+        budgetDao.upsert(budget)
+    }
+
+    suspend fun setPredefinedMonthlyBudgetLkr(limitLkr: Double) {
+        preferencesRepository.setPredefinedMonthlyBudgetLkr(limitLkr)
+    }
+
+    suspend fun deleteBudget(profileId: String, categoryId: String) = withContext(Dispatchers.IO) {
+        budgetDao.deleteByProfileAndCategory(profileId, categoryId)
+    }
+
+    suspend fun addOrUpdateRecurringRule(rule: RecurringRuleEntity) = withContext(Dispatchers.IO) {
+        if (rule.id == 0L) {
+            recurringRuleDao.insert(rule)
+        } else {
+            recurringRuleDao.update(rule)
+        }
+    }
+
+    suspend fun deleteRecurringRule(id: Long) = withContext(Dispatchers.IO) {
+        recurringRuleDao.deleteById(id)
+    }
+
+    suspend fun logRecurringRuleNow(
+        rule: RecurringRuleEntity,
+        ratesLkrPerUnit: Map<String, Double>
+    ) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val lkrAmount = SupportedCurrencies.convertToLkr(
+            originalAmount = rule.amountOriginal,
+            currencyCode = rule.currencyCode,
+            ratesLkrPerUnit = ratesLkrPerUnit
+        )
+        transactionDao.insert(
+            TransactionEntity(
+                title = rule.title,
+                amountOriginal = rule.amountOriginal,
+                currencyCode = rule.currencyCode,
+                amountInLkr = lkrAmount,
+                type = rule.type,
+                categoryId = rule.categoryId,
+                paymentMethod = rule.paymentMethod,
+                note = rule.note,
+                timestampMillis = now,
+                recurringRuleId = rule.id,
+                profileId = rule.profileId
+            )
+        )
+        val nextDue = computeNextDueMillis(
+            baseMillis = maxOf(rule.nextDueMillis, now),
+            frequency = rule.recurringFrequency
+        )
+        recurringRuleDao.update(rule.copy(nextDueMillis = nextDue))
+    }
+
+    suspend fun addOrUpdateSavingsGoal(goal: SavingsGoalEntity) = withContext(Dispatchers.IO) {
+        if (goal.id == 0L) {
+            savingsGoalDao.insert(goal)
+        } else {
+            savingsGoalDao.update(goal)
+        }
+    }
+
+    suspend fun addContributionToGoal(
+        goal: SavingsGoalEntity,
+        amountOriginal: Double,
+        currencyCode: String,
+        ratesLkrPerUnit: Map<String, Double>
+    ) = withContext(Dispatchers.IO) {
+        val addedLkr = SupportedCurrencies.convertToLkr(amountOriginal, currencyCode, ratesLkrPerUnit)
+        val newSavedLkr = (goal.savedInLkr + addedLkr).coerceAtLeast(0.0)
+        val goalRate = ratesLkrPerUnit[goal.currencyCode]?.takeIf { it > 0.0 }
+            ?: SupportedCurrencies.byCode(goal.currencyCode).defaultLkrPerUnit
+        val newSavedOriginal = newSavedLkr / goalRate
+        savingsGoalDao.update(
+            goal.copy(
+                savedAmountOriginal = newSavedOriginal,
+                savedInLkr = newSavedLkr
+            )
+        )
+    }
+
+    suspend fun deleteSavingsGoal(id: Long) = withContext(Dispatchers.IO) {
+        savingsGoalDao.deleteById(id)
+    }
+
+    suspend fun setReminderSettings(enabled: Boolean, hour: Int, minute: Int) {
+        preferencesRepository.setReminderSettings(enabled, hour, minute)
+    }
+
+    suspend fun setLanguage(language: AppLanguage) {
+        preferencesRepository.setLanguage(language)
+    }
+
+    suspend fun setDisplayCurrency(code: String) {
+        preferencesRepository.setDisplayCurrency(code)
+    }
+
+    suspend fun setThemePreference(theme: ThemePreference) {
+        preferencesRepository.setThemePreference(theme)
+    }
+
+    suspend fun setAutoFetchRates(enabled: Boolean) {
+        preferencesRepository.setAutoFetchRates(enabled)
+    }
+
+    suspend fun saveCustomRate(currencyCode: String, lkrPerUnit: Double) = withContext(Dispatchers.IO) {
+        if (lkrPerUnit <= 0.0) return@withContext
         exchangeRateDao.upsertAll(
             listOf(
                 ExchangeRateEntity(
@@ -156,202 +254,155 @@ class FinanceRepository(
         )
     }
 
-    suspend fun addOrUpdateTransaction(entity: TransactionEntity) {
-        if (entity.id == 0L) {
-            transactionDao.insert(entity)
-        } else {
-            transactionDao.update(entity)
-        }
-    }
-
-    suspend fun deleteTransaction(id: Long) = transactionDao.deleteById(id)
-
-    suspend fun upsertBudget(budget: BudgetEntity) = budgetDao.upsert(budget)
-
-    suspend fun deleteBudget(profileId: String, categoryId: String) =
-        budgetDao.deleteByProfileAndCategory(profileId, categoryId)
-
-    suspend fun addOrUpdateRecurringRule(rule: RecurringRuleEntity) {
-        if (rule.id == 0L) {
-            recurringRuleDao.insert(rule)
-        } else {
-            recurringRuleDao.update(rule)
-        }
-    }
-
-    suspend fun deleteRecurringRule(id: Long) = recurringRuleDao.deleteById(id)
-
-    suspend fun logRecurringRuleNow(rule: RecurringRuleEntity, currentRates: Map<String, Double>) {
+    suspend fun syncLiveExchangeRates(): Boolean = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        val lkrAmount = SupportedCurrencies.convertToLkr(rule.amountOriginal, rule.currencyCode, currentRates)
-        val tx = TransactionEntity(
-            title = rule.title,
-            amountOriginal = rule.amountOriginal,
-            currencyCode = rule.currencyCode,
-            amountInLkr = lkrAmount,
-            type = rule.type,
-            categoryId = rule.categoryId,
-            paymentMethod = rule.paymentMethod,
-            note = rule.note,
-            timestampMillis = now,
-            recurringRuleId = rule.id,
-            profileId = rule.profileId
-        )
-        transactionDao.insert(tx)
-        val nextDue = computeNextDueMillis(maxOf(rule.nextDueMillis, now), rule.recurringFrequency)
-        recurringRuleDao.update(rule.copy(nextDueMillis = nextDue))
-    }
-
-    suspend fun upsertCustomCategory(category: CustomCategoryEntity) = customCategoryDao.upsert(category)
-
-    suspend fun deleteCustomCategory(id: String) = customCategoryDao.deleteById(id)
-
-    suspend fun addOrUpdateSavingsGoal(goal: SavingsGoalEntity) {
-        if (goal.id == 0L) {
-            savingsGoalDao.insert(goal)
-        } else {
-            savingsGoalDao.update(goal)
+        try {
+            val response = exchangeRateApi.getLatestLkrRates()
+            if (response.result.equals("success", ignoreCase = true) && response.rates.isNotEmpty()) {
+                val updatedRates = SupportedCurrencies.all.mapNotNull { spec ->
+                    if (spec.code == "LKR") {
+                        ExchangeRateEntity("LKR", 1.0, now, isLive = true)
+                    } else {
+                        val perLkr = response.rates[spec.code]
+                        if (perLkr != null && perLkr > 0.0) {
+                            ExchangeRateEntity(
+                                currencyCode = spec.code,
+                                lkrPerUnit = 1.0 / perLkr,
+                                updatedAtMillis = now,
+                                isLive = true
+                            )
+                        } else {
+                            null
+                        }
+                    }
+                }
+                if (updatedRates.isNotEmpty()) {
+                    exchangeRateDao.upsertAll(updatedRates)
+                    preferencesRepository.updateRateSyncStatus(now, wasLive = true)
+                    return@withContext true
+                }
+            }
+            preferencesRepository.updateRateSyncStatus(now, wasLive = false)
+            false
+        } catch (_: Throwable) {
+            preferencesRepository.updateRateSyncStatus(now, wasLive = false)
+            false
         }
     }
 
-    suspend fun deleteSavingsGoal(id: Long) = savingsGoalDao.deleteById(id)
+    suspend fun exportBackupJson(): String = exportProfileBackupJson(ProfileIds.ALL).content
 
-    suspend fun addContributionToGoal(
-        goal: SavingsGoalEntity,
-        addedAmountOriginal: Double,
-        addedCurrencyCode: String,
-        currentRates: Map<String, Double>
-    ) {
-        val addedLkr = SupportedCurrencies.convertToLkr(addedAmountOriginal, addedCurrencyCode, currentRates)
-        val newSavedInLkr = goal.savedInLkr + addedLkr
-        val goalCurrencyRate = currentRates[goal.currencyCode]?.takeIf { it > 0.0 }
-            ?: SupportedCurrencies.byCode(goal.currencyCode).defaultLkrPerUnit
-        val newSavedOriginal = newSavedInLkr / goalCurrencyRate
-        savingsGoalDao.update(
-            goal.copy(
-                savedInLkr = newSavedInLkr,
-                savedAmountOriginal = newSavedOriginal
-            )
-        )
-    }
-
-    suspend fun setLanguage(language: AppLanguage) = preferencesRepository.setLanguage(language)
-
-    suspend fun setDisplayCurrency(currencyCode: String) = preferencesRepository.setDisplayCurrency(currencyCode)
-
-    suspend fun setThemePreference(theme: ThemePreference) = preferencesRepository.setThemePreference(theme)
-
-    suspend fun setAutoFetchRates(enabled: Boolean) = preferencesRepository.setAutoFetchRates(enabled)
-
-    suspend fun setReminderSettings(enabled: Boolean, hour: Int, minute: Int) =
-        preferencesRepository.setReminderSettings(enabled, hour, minute)
-
-    suspend fun setPredefinedMonthlyBudgetLkr(limitLkr: Double) =
-        preferencesRepository.setPredefinedMonthlyBudgetLkr(limitLkr)
-
-    suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
-        val backup = RupiyalSathaBackup(
-            userProfiles = userProfileDao.getAllProfilesOnce(),
-            transactions = transactionDao.getAllTransactionsOnce(),
-            budgets = budgetDao.getAllBudgetsOnce(),
-            recurringRules = recurringRuleDao.getAllRulesOnce(),
-            customCategories = customCategoryDao.getAllCustomCategoriesOnce(),
-            savingsGoals = savingsGoalDao.getAllGoalsOnce()
-        )
-        BackupSerializer.toJson(backup)
-    }
-
-    suspend fun exportCsv(): String = withContext(Dispatchers.IO) {
-        val txs = transactionDao.getAllTransactionsOnce()
-        val profilesById = userProfileDao.getAllProfilesOnce().associateBy { it.id }
-        BackupSerializer.toCsv(txs, profilesById)
-    }
+    suspend fun exportCsv(): String = exportProfileCsv(ProfileIds.ALL).content
 
     suspend fun exportProfileBackupJson(profileId: String): ProfileExportPayload = withContext(Dispatchers.IO) {
+        val allProfiles = userProfileDao.getAllProfilesOnce()
         val isAll = profileId == ProfileIds.ALL
-        val profiles = if (isAll) {
-            userProfileDao.getAllProfilesOnce()
+        val scopedProfiles = if (isAll) {
+            allProfiles
         } else {
-            userProfileDao.getProfileByIdOnce(profileId)?.let(::listOf) ?: emptyList()
+            allProfiles.filter { it.id == profileId }
         }
-        val transactions = if (isAll) {
+        val scopedTransactions = if (isAll) {
             transactionDao.getAllTransactionsOnce()
         } else {
             transactionDao.getTransactionsForProfileOnce(profileId)
         }
-        val budgets = if (isAll) {
+        val scopedBudgets = if (isAll) {
             budgetDao.getAllBudgetsOnce()
         } else {
             budgetDao.getBudgetsForProfileOnce(profileId)
         }
-        val rules = if (isAll) {
+        val scopedRules = if (isAll) {
             recurringRuleDao.getAllRulesOnce()
         } else {
             recurringRuleDao.getRulesForProfileOnce(profileId)
         }
-        val goals = if (isAll) {
+        val scopedGoals = if (isAll) {
             savingsGoalDao.getAllGoalsOnce()
         } else {
             savingsGoalDao.getGoalsForProfileOnce(profileId)
         }
+        val customCategories = customCategoryDao.getAllCustomCategoriesOnce()
+        val profileSlug = if (isAll) {
+            "all_family"
+        } else {
+            scopedProfiles.firstOrNull()?.name?.takeIf { it.isNotBlank() } ?: profileId
+        }
         val backup = RupiyalSathaBackup(
-            userProfiles = profiles,
-            transactions = transactions,
-            budgets = budgets,
-            recurringRules = rules,
-            customCategories = customCategoryDao.getAllCustomCategoriesOnce(),
-            savingsGoals = goals
+            userProfiles = scopedProfiles,
+            transactions = scopedTransactions,
+            budgets = scopedBudgets,
+            recurringRules = scopedRules,
+            customCategories = customCategories,
+            savingsGoals = scopedGoals
         )
-        val slug = if (isAll) "all_family" else (profiles.firstOrNull()?.name ?: profileId)
         ProfileExportPayload(
             content = BackupSerializer.toJson(backup),
-            recordCount = transactions.size,
-            profileSlug = slug
+            recordCount = scopedTransactions.size,
+            profileSlug = profileSlug
         )
     }
 
     suspend fun exportProfileCsv(profileId: String): ProfileExportPayload = withContext(Dispatchers.IO) {
+        val allProfiles = userProfileDao.getAllProfilesOnce()
+        val profilesById = allProfiles.associateBy { it.id }
         val isAll = profileId == ProfileIds.ALL
-        val txs = if (isAll) {
+        val scopedTransactions = if (isAll) {
             transactionDao.getAllTransactionsOnce()
         } else {
             transactionDao.getTransactionsForProfileOnce(profileId)
         }
-        val profilesById = userProfileDao.getAllProfilesOnce().associateBy { it.id }
-        val slug = if (isAll) "all_family" else (profilesById[profileId]?.name ?: profileId)
+        val profileSlug = if (isAll) {
+            "all_family"
+        } else {
+            profilesById[profileId]?.name?.takeIf { it.isNotBlank() } ?: profileId
+        }
         ProfileExportPayload(
-            content = BackupSerializer.toCsv(txs, profilesById),
-            recordCount = txs.size,
-            profileSlug = slug
+            content = BackupSerializer.toCsv(scopedTransactions, profilesById),
+            recordCount = scopedTransactions.size,
+            profileSlug = profileSlug
         )
     }
 
-    suspend fun restoreBackupJson(json: String, replaceExisting: Boolean = false): Result<Int> = withContext(Dispatchers.IO) {
-        val backup = BackupSerializer.fromJson(json)
-            ?: return@withContext Result.failure(IllegalArgumentException("Invalid backup file"))
+    suspend fun restoreBackupJson(
+        json: String,
+        replaceExisting: Boolean = false
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val backup = BackupSerializer.fromJson(json)
+                ?: error("Invalid Rupiyal Satha backup JSON")
 
-        if (replaceExisting) {
-            transactionDao.deleteAll()
-            budgetDao.deleteAll()
-            recurringRuleDao.deleteAll()
-            customCategoryDao.deleteAll()
-            savingsGoalDao.deleteAll()
-            userProfileDao.deleteAll()
-        }
-        if (backup.userProfiles.isNotEmpty()) {
-            userProfileDao.insertAll(backup.userProfiles)
-        }
-        ensureDefaultProfileSeeded()
+            if (replaceExisting) {
+                transactionDao.deleteAll()
+                budgetDao.deleteAll()
+                recurringRuleDao.deleteAll()
+                customCategoryDao.deleteAll()
+                savingsGoalDao.deleteAll()
+                userProfileDao.deleteAll()
+            }
 
-        val cleanedTx = if (replaceExisting) backup.transactions else backup.transactions.map { it.copy(id = 0) }
-        val cleanedRules = if (replaceExisting) backup.recurringRules else backup.recurringRules.map { it.copy(id = 0) }
-        val cleanedGoals = if (replaceExisting) backup.savingsGoals else backup.savingsGoals.map { it.copy(id = 0) }
-        if (cleanedTx.isNotEmpty()) transactionDao.insertAll(cleanedTx)
-        if (backup.budgets.isNotEmpty()) budgetDao.insertAll(backup.budgets)
-        if (cleanedRules.isNotEmpty()) recurringRuleDao.insertAll(cleanedRules)
-        if (backup.customCategories.isNotEmpty()) customCategoryDao.insertAll(backup.customCategories)
-        if (cleanedGoals.isNotEmpty()) savingsGoalDao.insertAll(cleanedGoals)
-        Result.success(cleanedTx.size)
+            if (backup.userProfiles.isNotEmpty()) {
+                userProfileDao.insertAll(backup.userProfiles)
+            }
+            ensureDefaultProfileSeeded()
+
+            if (backup.customCategories.isNotEmpty()) {
+                customCategoryDao.insertAll(backup.customCategories)
+            }
+            if (backup.budgets.isNotEmpty()) {
+                budgetDao.insertAll(backup.budgets)
+            }
+            if (backup.transactions.isNotEmpty()) {
+                transactionDao.insertAll(backup.transactions)
+            }
+            if (backup.recurringRules.isNotEmpty()) {
+                recurringRuleDao.insertAll(backup.recurringRules)
+            }
+            if (backup.savingsGoals.isNotEmpty()) {
+                savingsGoalDao.insertAll(backup.savingsGoals)
+            }
+            Unit
+        }
     }
 
     suspend fun clearAllLocalData() = withContext(Dispatchers.IO) {
@@ -365,13 +416,15 @@ class FinanceRepository(
         preferencesRepository.setActiveProfileId(ProfileIds.DEFAULT_ME)
     }
 
-    private fun computeNextDueMillis(fromMillis: Long, frequency: RecurringFrequency): Long {
-        val cal = Calendar.getInstance().apply { timeInMillis = fromMillis }
-        when (frequency) {
-            RecurringFrequency.WEEKLY -> cal.add(Calendar.DAY_OF_YEAR, 7)
-            RecurringFrequency.MONTHLY -> cal.add(Calendar.MONTH, 1)
-            RecurringFrequency.YEARLY -> cal.add(Calendar.YEAR, 1)
+    companion object {
+        fun computeNextDueMillis(baseMillis: Long, frequency: RecurringFrequency): Long {
+            val cal = Calendar.getInstance().apply { timeInMillis = baseMillis }
+            when (frequency) {
+                RecurringFrequency.WEEKLY -> cal.add(Calendar.WEEK_OF_YEAR, 1)
+                RecurringFrequency.MONTHLY -> cal.add(Calendar.MONTH, 1)
+                RecurringFrequency.YEARLY -> cal.add(Calendar.YEAR, 1)
+            }
+            return cal.timeInMillis
         }
-        return cal.timeInMillis
     }
 }

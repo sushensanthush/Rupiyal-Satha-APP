@@ -140,7 +140,7 @@ fun RupiyalSathaApp(
         ThemePreference.LIGHT -> false
         ThemePreference.DARK -> true
     }
-    val useDarkSystemBars = showSplash || isDarkAppTheme
+    val useDarkSystemBars = isDarkAppTheme
 
     SideEffect {
         activity?.enableEdgeToEdge(
@@ -251,7 +251,10 @@ fun RupiyalSathaApp(
         ) {
             when {
                 showSplash -> {
-                    BrandedSplashScreen(onSplashFinished = { showSplash = false })
+                    BrandedSplashScreen(
+                        onSplashFinished = { showSplash = false },
+                        isDarkTheme = isDarkAppTheme
+                    )
                 }
 
                 showGuide -> {
