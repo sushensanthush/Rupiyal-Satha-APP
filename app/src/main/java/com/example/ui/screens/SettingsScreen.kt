@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.TableChart
@@ -44,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,9 +61,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.data.model.ProfileIds
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.ThemePreference
 import com.example.ui.FinanceUiState
+import com.example.ui.components.localizedDisplayName
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.LocalFinanceColors
 import java.text.SimpleDateFormat
@@ -84,8 +88,10 @@ fun SettingsScreen(
     onToggleDailyReminder: (enabled: Boolean, hour: Int, minute: Int, title: String, body: String) -> Unit,
     onSendTestReminder: (title: String, body: String) -> Unit,
     onPermissionNeeded: (String) -> Unit,
-    onExportCsv: () -> Unit,
-    onExportJson: () -> Unit,
+    onExportCsvToFolder: () -> Unit,
+    onExportJsonToFolder: () -> Unit,
+    onPickCsvFolder: () -> Unit,
+    onPickJsonFolder: () -> Unit,
     onRestoreJson: () -> Unit,
     onClearAllData: () -> Unit
 ) {
@@ -304,8 +310,49 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
+                        val exportProfileName = if (uiState.activeProfileId == ProfileIds.ALL) {
+                            strings.allFamilyLabel
+                        } else {
+                            uiState.activeProfile?.localizedDisplayName(strings) ?: strings.allFamilyLabel
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = financeColors.accent.copy(alpha = 0.12f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Lock,
+                                        contentDescription = null,
+                                        tint = financeColors.accentText,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = strings.localOnlyBadge,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = financeColors.accentText
+                                    )
+                                }
+                                Text(
+                                    text = strings.activeProfileExportTemplate
+                                        .replace("{profile}", exportProfileName)
+                                        .replace("{count}", uiState.allTransactions.size.toString()),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
                         Button(
-                            onClick = onExportCsv,
+                            onClick = onExportCsvToFolder,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -313,11 +360,11 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.TableChart, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(strings.exportCsv)
+                            Text(strings.saveCsvToFolder)
                         }
 
                         OutlinedButton(
-                            onClick = onExportJson,
+                            onClick = onExportJsonToFolder,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -325,7 +372,39 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(strings.exportJsonBackup)
+                            Text(strings.saveJsonToFolder)
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TextButton(
+                                onClick = onPickCsvFolder,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("export_saf_csv_button")
+                            ) {
+                                Text("${strings.chooseOtherFolder} (CSV)")
+                            }
+                            TextButton(
+                                onClick = onPickJsonFolder,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("export_saf_json_button")
+                            ) {
+                                Text("${strings.chooseOtherFolder} (JSON)")
+                            }
+                        }
+
+                        uiState.lastLocalExportPath?.let { savedPath ->
+                            Text(
+                                text = strings.savedToFolderTemplate.replace("{path}", savedPath),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = financeColors.income,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.testTag("local_export_path_text")
+                            )
                         }
 
                         OutlinedButton(

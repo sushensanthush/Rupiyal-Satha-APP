@@ -31,6 +31,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
+data class ProfileExportPayload(
+    val content: String,
+    val recordCount: Int,
+    val profileSlug: String
+)
+
 class FinanceRepository(
     private val userProfileDao: UserProfileDao,
     private val transactionDao: TransactionDao,
@@ -240,6 +246,9 @@ class FinanceRepository(
     suspend fun setReminderSettings(enabled: Boolean, hour: Int, minute: Int) =
         preferencesRepository.setReminderSettings(enabled, hour, minute)
 
+    suspend fun setPredefinedMonthlyBudgetLkr(limitLkr: Double) =
+        preferencesRepository.setPredefinedMonthlyBudgetLkr(limitLkr)
+
     suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
         val backup = RupiyalSathaBackup(
             userProfiles = userProfileDao.getAllProfilesOnce(),
@@ -256,6 +265,65 @@ class FinanceRepository(
         val txs = transactionDao.getAllTransactionsOnce()
         val profilesById = userProfileDao.getAllProfilesOnce().associateBy { it.id }
         BackupSerializer.toCsv(txs, profilesById)
+    }
+
+    suspend fun exportProfileBackupJson(profileId: String): ProfileExportPayload = withContext(Dispatchers.IO) {
+        val isAll = profileId == ProfileIds.ALL
+        val profiles = if (isAll) {
+            userProfileDao.getAllProfilesOnce()
+        } else {
+            userProfileDao.getProfileByIdOnce(profileId)?.let(::listOf) ?: emptyList()
+        }
+        val transactions = if (isAll) {
+            transactionDao.getAllTransactionsOnce()
+        } else {
+            transactionDao.getTransactionsForProfileOnce(profileId)
+        }
+        val budgets = if (isAll) {
+            budgetDao.getAllBudgetsOnce()
+        } else {
+            budgetDao.getBudgetsForProfileOnce(profileId)
+        }
+        val rules = if (isAll) {
+            recurringRuleDao.getAllRulesOnce()
+        } else {
+            recurringRuleDao.getRulesForProfileOnce(profileId)
+        }
+        val goals = if (isAll) {
+            savingsGoalDao.getAllGoalsOnce()
+        } else {
+            savingsGoalDao.getGoalsForProfileOnce(profileId)
+        }
+        val backup = RupiyalSathaBackup(
+            userProfiles = profiles,
+            transactions = transactions,
+            budgets = budgets,
+            recurringRules = rules,
+            customCategories = customCategoryDao.getAllCustomCategoriesOnce(),
+            savingsGoals = goals
+        )
+        val slug = if (isAll) "all_family" else (profiles.firstOrNull()?.name ?: profileId)
+        ProfileExportPayload(
+            content = BackupSerializer.toJson(backup),
+            recordCount = transactions.size,
+            profileSlug = slug
+        )
+    }
+
+    suspend fun exportProfileCsv(profileId: String): ProfileExportPayload = withContext(Dispatchers.IO) {
+        val isAll = profileId == ProfileIds.ALL
+        val txs = if (isAll) {
+            transactionDao.getAllTransactionsOnce()
+        } else {
+            transactionDao.getTransactionsForProfileOnce(profileId)
+        }
+        val profilesById = userProfileDao.getAllProfilesOnce().associateBy { it.id }
+        val slug = if (isAll) "all_family" else (profilesById[profileId]?.name ?: profileId)
+        ProfileExportPayload(
+            content = BackupSerializer.toCsv(txs, profilesById),
+            recordCount = txs.size,
+            profileSlug = slug
+        )
     }
 
     suspend fun restoreBackupJson(json: String, replaceExisting: Boolean = false): Result<Int> = withContext(Dispatchers.IO) {

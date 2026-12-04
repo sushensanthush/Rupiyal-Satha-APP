@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -27,8 +28,13 @@ data class UserPreferences(
     val reminderEnabled: Boolean = false,
     val reminderHour: Int = 20,
     val reminderMinute: Int = 0,
-    val activeProfileId: String = ProfileIds.DEFAULT_ME
-)
+    val activeProfileId: String = ProfileIds.DEFAULT_ME,
+    val predefinedMonthlyBudgetLkr: Double = DEFAULT_PREDEFINED_MONTHLY_BUDGET_LKR
+) {
+    companion object {
+        const val DEFAULT_PREDEFINED_MONTHLY_BUDGET_LKR = 100_000.0
+    }
+}
 
 class UserPreferencesRepository(private val context: Context) {
 
@@ -43,6 +49,7 @@ class UserPreferencesRepository(private val context: Context) {
         val REMINDER_HOUR = intPreferencesKey("reminder_hour")
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
         val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
+        val PREDEFINED_MONTHLY_BUDGET_LKR = doublePreferencesKey("predefined_monthly_budget_lkr")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -64,7 +71,10 @@ class UserPreferencesRepository(private val context: Context) {
             reminderEnabled = prefs[Keys.REMINDER_ENABLED] ?: false,
             reminderHour = prefs[Keys.REMINDER_HOUR] ?: 20,
             reminderMinute = prefs[Keys.REMINDER_MINUTE] ?: 0,
-            activeProfileId = prefs[Keys.ACTIVE_PROFILE_ID] ?: ProfileIds.DEFAULT_ME
+            activeProfileId = prefs[Keys.ACTIVE_PROFILE_ID] ?: ProfileIds.DEFAULT_ME,
+            predefinedMonthlyBudgetLkr = prefs[Keys.PREDEFINED_MONTHLY_BUDGET_LKR]
+                ?.takeIf { it > 0.0 }
+                ?: UserPreferences.DEFAULT_PREDEFINED_MONTHLY_BUDGET_LKR
         )
     }
 
@@ -101,5 +111,11 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setActiveProfileId(profileId: String) {
         context.dataStore.edit { it[Keys.ACTIVE_PROFILE_ID] = profileId }
+    }
+
+    suspend fun setPredefinedMonthlyBudgetLkr(limitLkr: Double) {
+        if (limitLkr > 0.0) {
+            context.dataStore.edit { it[Keys.PREDEFINED_MONTHLY_BUDGET_LKR] = limitLkr }
+        }
     }
 }

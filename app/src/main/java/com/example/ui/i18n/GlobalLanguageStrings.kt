@@ -178,7 +178,18 @@ fun arabicStrings(): AppStrings = AppStrings(
     profileRoleLabel = "صلة القرابة",
     profileColorLabel = "لون الشارة",
     memberLabel = "الملف",
-    deleteProfileConfirm = "حذف هذا الملف؟ سيتم نقل معاملاته بأمان إلى ملف «أنا»."
+    deleteProfileConfirm = "حذف هذا الملف؟ سيتم نقل معاملاته بأمان إلى ملف «أنا».",
+    budgetAlertNotificationTitleTemplate = "تنبيه الميزانية • {profile}",
+    budgetAlertWarningBodyTemplate = "تجاوز إنفاق {cat} نسبة 80% ({pct}% — {spent} / {limit}).",
+    budgetAlertExceededBodyTemplate = "تم تجاوز ميزانية {cat} ({pct}% — {spent} / {limit})!",
+    defaultBudgetThresholdLabel = "الحد الشهري الافتراضي للتنبيه (80%)",
+    saveCsvToFolder = "حفظ CSV للملف في مجلد الجهاز",
+    saveJsonToFolder = "حفظ JSON للملف في مجلد الجهاز",
+    chooseOtherFolder = "اختر مجلداً آخر",
+    localOnlyBadge = "100% على الجهاز • لا تغادر أي بيانات هاتفك",
+    activeProfileExportTemplate = "الملف: {profile} • {count} معاملة",
+    savedToFolderTemplate = "تم الحفظ محلياً: {path}",
+    checkBudgetAlertsAction = "فحص تنبيه 80%"
 )
 
 fun japaneseStrings(): AppStrings = AppStrings(
@@ -357,5 +368,16 @@ fun japaneseStrings(): AppStrings = AppStrings(
     profileRoleLabel = "続柄",
     profileColorLabel = "カラー",
     memberLabel = "プロフィール",
-    deleteProfileConfirm = "このプロフィールを削除しますか？記録は「自分」に移動されます。"
+    deleteProfileConfirm = "このプロフィールを削除しますか？記録は「自分」に移動されます。",
+    budgetAlertNotificationTitleTemplate = "予算アラート • {profile}",
+    budgetAlertWarningBodyTemplate = "「{cat}」の支出が80%を超えました（{pct}% — {spent} / {limit}）。",
+    budgetAlertExceededBodyTemplate = "「{cat}」の予算を超過しました（{pct}% — {spent} / {limit}）！",
+    defaultBudgetThresholdLabel = "既定の月間アラート上限 (80%)",
+    saveCsvToFolder = "プロフィールのCSVを端末フォルダに保存",
+    saveJsonToFolder = "プロフィールのJSONを端末フォルダに保存",
+    chooseOtherFolder = "別のフォルダを選択",
+    localOnlyBadge = "100% 端末内保存 • 外部送信なし",
+    activeProfileExportTemplate = "対象: {profile} • {count} 件",
+    savedToFolderTemplate = "端末に保存しました: {path}",
+    checkBudgetAlertsAction = "80%予算アラートを確認"
 )

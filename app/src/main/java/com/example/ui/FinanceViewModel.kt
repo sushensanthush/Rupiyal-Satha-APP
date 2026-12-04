@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.BudgetEntity
 import com.example.data.local.CustomCategoryEntity
+import com.example.data.local.LocalExportStorage
 import com.example.data.local.RecurringRuleEntity
 import com.example.data.local.RupiyalSathaDatabase
 import com.example.data.local.SavingsGoalEntity
@@ -25,6 +26,7 @@ import com.example.data.model.TimeframePeriod
 import com.example.data.model.TransactionType
 import com.example.data.remote.ExchangeRateApi
 import com.example.data.repository.FinanceRepository
+import com.example.notifications.BudgetMonitorService
 import com.example.notifications.ReminderScheduler
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,7 +100,8 @@ data class FinanceUiState(
     val recurringRules: List<RecurringRuleEntity> = emptyList(),
     val dueRecurringRules: List<RecurringRuleEntity> = emptyList(),
     val customCategories: List<CustomCategoryEntity> = emptyList(),
-    val savingsGoals: List<SavingsGoalEntity> = emptyList()
+    val savingsGoals: List<SavingsGoalEntity> = emptyList(),
+    val lastLocalExportPath: String? = null
 )
 
 sealed class UiEvent {
@@ -142,6 +145,7 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
 
     private val filterState = MutableStateFlow(FilterState())
     private val isSyncingRates = MutableStateFlow(false)
+    private val lastLocalExportPath = MutableStateFlow<String?>(null)
 
     private val _events = MutableSharedFlow<UiEvent>()
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
@@ -172,7 +176,8 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         repository.exchangeRatesMap,
         repository.userPreferences,
         filterState,
-        isSyncingRates
+        isSyncingRates,
+        lastLocalExportPath
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val userProfiles = values[0] as List<UserProfileEntity>
@@ -191,6 +196,7 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         val prefs = values[7] as UserPreferences
         val filter = values[8] as FilterState
         val syncing = values[9] as Boolean
+        val exportPath = values[10] as String?
 
         val resolvedActiveProfileId = when {
             prefs.activeProfileId == ProfileIds.ALL -> ProfileIds.ALL
@@ -299,8 +305,8 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
             val limit = budget.limitInLkr.coerceAtLeast(1.0)
             val fraction = (spent / limit).toFloat()
             val status = when {
-                fraction >= 1.0f -> BudgetHealthStatus.EXCEEDED
-                fraction >= 0.80f -> BudgetHealthStatus.WARNING
+                spent >= limit -> BudgetHealthStatus.EXCEEDED
+                spent > limit * 0.80 -> BudgetHealthStatus.WARNING
                 else -> BudgetHealthStatus.SAFE
             }
             val cat = if (budget.categoryId == "ALL") {
@@ -351,7 +357,8 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
             recurringRules = scopedRecurringRules,
             dueRecurringRules = dueRules,
             customCategories = customCategories,
-            savingsGoals = scopedSavingsGoals
+            savingsGoals = scopedSavingsGoals,
+            lastLocalExportPath = exportPath
         )
     }.stateIn(
         scope = viewModelScope,
@@ -401,6 +408,7 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
     fun setActiveProfile(profileId: String) {
         viewModelScope.launch {
             repository.setActiveProfileId(profileId)
+            BudgetMonitorService.checkProfileBudget(getApplication(), profileId)
         }
     }
 
@@ -475,6 +483,13 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
                 profileId = resolvedProfileId
             )
             repository.addOrUpdateTransaction(entity)
+            if (type == TransactionType.EXPENSE) {
+                BudgetMonitorService.checkProfileBudget(
+                    context = getApplication(),
+                    profileId = resolvedProfileId,
+                    anchorMillis = timestampMillis
+                )
+            }
             _events.emit(UiEvent.ShowMessage(MessageKey.SAVED))
         }
     }
@@ -533,8 +548,38 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
                     profileId = profileId
                 )
             )
+            BudgetMonitorService.checkProfileBudget(
+                context = getApplication(),
+                profileId = profileId
+            )
             _events.emit(UiEvent.ShowMessage(MessageKey.SAVED))
         }
+    }
+
+    fun savePredefinedMonthlyBudget(limitAmountOriginal: Double, currencyCode: String) {
+        viewModelScope.launch {
+            val lkrLimit = SupportedCurrencies.convertToLkr(
+                limitAmountOriginal,
+                currencyCode,
+                uiState.value.ratesLkrPerUnit
+            )
+            if (lkrLimit > 0.0) {
+                repository.setPredefinedMonthlyBudgetLkr(lkrLimit)
+                BudgetMonitorService.checkProfileBudget(
+                    context = getApplication(),
+                    profileId = uiState.value.activeProfileId
+                )
+                _events.emit(UiEvent.ShowMessage(MessageKey.SAVED))
+            }
+        }
+    }
+
+    fun checkActiveProfileBudgetAlertNow() {
+        BudgetMonitorService.checkProfileBudget(
+            context = getApplication(),
+            profileId = uiState.value.activeProfileId,
+            forceNotify = true
+        )
     }
 
     fun deleteBudget(profileId: String, categoryId: String) {
@@ -602,6 +647,12 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
     fun logRecurringNow(rule: RecurringRuleEntity) {
         viewModelScope.launch {
             repository.logRecurringRuleNow(rule, uiState.value.ratesLkrPerUnit)
+            if (rule.transactionType == TransactionType.EXPENSE) {
+                BudgetMonitorService.checkProfileBudget(
+                    context = getApplication(),
+                    profileId = rule.profileId
+                )
+            }
             _events.emit(UiEvent.ShowMessage(MessageKey.SAVED))
         }
     }
@@ -710,9 +761,57 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    suspend fun buildCsvExport(): String = repository.exportCsv()
+    suspend fun buildCsvExport(): String =
+        repository.exportProfileCsv(uiState.value.activeProfileId).content
 
-    suspend fun buildJsonBackup(): String = repository.exportBackupJson()
+    suspend fun buildJsonBackup(): String =
+        repository.exportProfileBackupJson(uiState.value.activeProfileId).content
+
+    fun buildExportFileName(extension: String): String {
+        val slug = uiState.value.activeProfile?.name
+            ?: if (uiState.value.activeProfileId == ProfileIds.ALL) "all_family" else uiState.value.activeProfileId
+        return LocalExportStorage.buildExportFileName(slug, extension)
+    }
+
+    fun exportProfileCsvToDeviceFolder() {
+        viewModelScope.launch {
+            val payload = repository.exportProfileCsv(uiState.value.activeProfileId)
+            val fileName = LocalExportStorage.buildExportFileName(payload.profileSlug, "csv")
+            val result = LocalExportStorage.saveToLocalDeviceFolder(
+                context = getApplication(),
+                fileName = fileName,
+                mimeType = "text/csv",
+                content = payload.content,
+                recordCount = payload.recordCount
+            )
+            result.onSuccess { exported ->
+                lastLocalExportPath.value = exported.folderDisplayPath
+                _events.emit(UiEvent.ShowMessage(MessageKey.EXPORT_SUCCESS, exported.folderDisplayPath))
+            }.onFailure {
+                _events.emit(UiEvent.ShowMessage(MessageKey.ACTION_FAILED))
+            }
+        }
+    }
+
+    fun exportProfileJsonToDeviceFolder() {
+        viewModelScope.launch {
+            val payload = repository.exportProfileBackupJson(uiState.value.activeProfileId)
+            val fileName = LocalExportStorage.buildExportFileName(payload.profileSlug, "json")
+            val result = LocalExportStorage.saveToLocalDeviceFolder(
+                context = getApplication(),
+                fileName = fileName,
+                mimeType = "application/json",
+                content = payload.content,
+                recordCount = payload.recordCount
+            )
+            result.onSuccess { exported ->
+                lastLocalExportPath.value = exported.folderDisplayPath
+                _events.emit(UiEvent.ShowMessage(MessageKey.EXPORT_SUCCESS, exported.folderDisplayPath))
+            }.onFailure {
+                _events.emit(UiEvent.ShowMessage(MessageKey.ACTION_FAILED))
+            }
+        }
+    }
 
     fun notifyExportSuccess() {
         viewModelScope.launch { _events.emit(UiEvent.ShowMessage(MessageKey.EXPORT_SUCCESS)) }

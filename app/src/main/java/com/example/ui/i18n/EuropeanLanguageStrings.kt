@@ -151,7 +151,18 @@ fun frenchStrings(): AppStrings = AppStrings(
     profileRoleLabel = "Lien familial",
     profileColorLabel = "Couleur",
     memberLabel = "Profil",
-    deleteProfileConfirm = "Supprimer ce profil ? Ses opérations seront transférées vers Moi."
+    deleteProfileConfirm = "Supprimer ce profil ? Ses opérations seront transférées vers Moi.",
+    budgetAlertNotificationTitleTemplate = "Alerte Budget • {profile}",
+    budgetAlertWarningBodyTemplate = "Les dépenses {cat} dépassent 80% ({pct}% — {spent} / {limit}).",
+    budgetAlertExceededBodyTemplate = "Budget {cat} dépassé ({pct}% — {spent} / {limit}) !",
+    defaultBudgetThresholdLabel = "Seuil mensuel d'alerte par défaut (80%)",
+    saveCsvToFolder = "Enregistrer le CSV dans le dossier local",
+    saveJsonToFolder = "Enregistrer le JSON dans le dossier local",
+    chooseOtherFolder = "Choisir un autre dossier",
+    localOnlyBadge = "100% local • Aucune donnée ne quitte l'appareil",
+    activeProfileExportTemplate = "Profil : {profile} • {count} opérations",
+    savedToFolderTemplate = "Enregistré localement : {path}",
+    checkBudgetAlertsAction = "Vérifier l'alerte 80%"
 )
 
 fun germanStrings(): AppStrings = AppStrings(
@@ -302,7 +313,18 @@ fun germanStrings(): AppStrings = AppStrings(
     profileRoleLabel = "Beziehung",
     profileColorLabel = "Farbe",
     memberLabel = "Profil",
-    deleteProfileConfirm = "Dieses Profil löschen? Einträge werden sicher zu Ich verschoben."
+    deleteProfileConfirm = "Dieses Profil löschen? Einträge werden sicher zu Ich verschoben.",
+    budgetAlertNotificationTitleTemplate = "Budget-Alarm • {profile}",
+    budgetAlertWarningBodyTemplate = "Ausgaben für {cat} übersteigen 80% ({pct}% — {spent} / {limit}).",
+    budgetAlertExceededBodyTemplate = "Budget für {cat} überschritten ({pct}% — {spent} / {limit})!",
+    defaultBudgetThresholdLabel = "Standard-Monatswarnschwelle (80%)",
+    saveCsvToFolder = "Profil-CSV in Geräteordner speichern",
+    saveJsonToFolder = "Profil-JSON in Geräteordner speichern",
+    chooseOtherFolder = "Anderen Ordner wählen",
+    localOnlyBadge = "100% lokal • Keine Daten verlassen das Gerät",
+    activeProfileExportTemplate = "Profil: {profile} • {count} Einträge",
+    savedToFolderTemplate = "Lokal gespeichert: {path}",
+    checkBudgetAlertsAction = "80%-Budget-Alarm prüfen"
 )
 
 fun spanishStrings(): AppStrings = AppStrings(
@@ -453,7 +475,18 @@ fun spanishStrings(): AppStrings = AppStrings(
     profileRoleLabel = "Parentesco",
     profileColorLabel = "Color",
     memberLabel = "Perfil",
-    deleteProfileConfirm = "¿Eliminar este perfil? Sus registros pasarán a Yo."
+    deleteProfileConfirm = "¿Eliminar este perfil? Sus registros pasarán a Yo.",
+    budgetAlertNotificationTitleTemplate = "Alerta de Presupuesto • {profile}",
+    budgetAlertWarningBodyTemplate = "El gasto en {cat} superó el 80% ({pct}% — {spent} / {limit}).",
+    budgetAlertExceededBodyTemplate = "¡Presupuesto de {cat} excedido ({pct}% — {spent} / {limit})!",
+    defaultBudgetThresholdLabel = "Umbral mensual predeterminado (80%)",
+    saveCsvToFolder = "Guardar CSV del perfil en carpeta local",
+    saveJsonToFolder = "Guardar JSON del perfil en carpeta local",
+    chooseOtherFolder = "Elegir otra carpeta",
+    localOnlyBadge = "100% en el dispositivo • Sin envío externo",
+    activeProfileExportTemplate = "Perfil: {profile} • {count} registros",
+    savedToFolderTemplate = "Guardado localmente: {path}",
+    checkBudgetAlertsAction = "Comprobar alerta del 80%"
 )
 
 fun italianStrings(): AppStrings = AppStrings(
@@ -632,5 +665,16 @@ fun italianStrings(): AppStrings = AppStrings(
     profileRoleLabel = "Parentela",
     profileColorLabel = "Colore",
     memberLabel = "Profilo",
-    deleteProfileConfirm = "Eliminare questo profilo? I movimenti verranno spostati su Io."
+    deleteProfileConfirm = "Eliminare questo profilo? I movimenti verranno spostati su Io.",
+    budgetAlertNotificationTitleTemplate = "Avviso Budget • {profile}",
+    budgetAlertWarningBodyTemplate = "La spesa {cat} ha superato l'80% ({pct}% — {spent} / {limit}).",
+    budgetAlertExceededBodyTemplate = "Budget {cat} superato ({pct}% — {spent} / {limit})!",
+    defaultBudgetThresholdLabel = "Soglia mensile predefinita (80%)",
+    saveCsvToFolder = "Salva CSV profilo in cartella locale",
+    saveJsonToFolder = "Salva JSON profilo in cartella locale",
+    chooseOtherFolder = "Scegli un'altra cartella",
+    localOnlyBadge = "100% sul dispositivo • Nessun dato inviato",
+    activeProfileExportTemplate = "Profilo: {profile} • {count} movimenti",
+    savedToFolderTemplate = "Salvato localmente: {path}",
+    checkBudgetAlertsAction = "Verifica avviso 80%"
 )

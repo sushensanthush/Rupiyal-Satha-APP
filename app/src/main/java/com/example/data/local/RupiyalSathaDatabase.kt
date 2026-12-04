@@ -21,6 +21,9 @@ interface UserProfileDao {
     @Query("SELECT * FROM user_profiles ORDER BY CASE WHEN id = 'me' THEN 0 ELSE 1 END, createdAtMillis ASC")
     suspend fun getAllProfilesOnce(): List<UserProfileEntity>
 
+    @Query("SELECT * FROM user_profiles WHERE id = :id LIMIT 1")
+    suspend fun getProfileByIdOnce(id: String): UserProfileEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(profile: UserProfileEntity)
 
@@ -41,6 +44,26 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions ORDER BY timestampMillis DESC, id DESC")
     suspend fun getAllTransactionsOnce(): List<TransactionEntity>
+
+    @Query("SELECT * FROM transactions WHERE profileId = :profileId ORDER BY timestampMillis DESC, id DESC")
+    suspend fun getTransactionsForProfileOnce(profileId: String): List<TransactionEntity>
+
+    @Query(
+        "SELECT * FROM transactions WHERE type = 'EXPENSE' AND timestampMillis >= :monthStartMillis AND timestampMillis < :monthEndMillis"
+    )
+    suspend fun getMonthlyExpensesAllOnce(
+        monthStartMillis: Long,
+        monthEndMillis: Long
+    ): List<TransactionEntity>
+
+    @Query(
+        "SELECT * FROM transactions WHERE profileId = :profileId AND type = 'EXPENSE' AND timestampMillis >= :monthStartMillis AND timestampMillis < :monthEndMillis"
+    )
+    suspend fun getMonthlyExpensesForProfileOnce(
+        profileId: String,
+        monthStartMillis: Long,
+        monthEndMillis: Long
+    ): List<TransactionEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(transaction: TransactionEntity): Long
@@ -69,6 +92,9 @@ interface BudgetDao {
     @Query("SELECT * FROM budgets")
     suspend fun getAllBudgetsOnce(): List<BudgetEntity>
 
+    @Query("SELECT * FROM budgets WHERE profileId = :profileId")
+    suspend fun getBudgetsForProfileOnce(profileId: String): List<BudgetEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(budget: BudgetEntity)
 
@@ -92,6 +118,9 @@ interface RecurringRuleDao {
 
     @Query("SELECT * FROM recurring_rules")
     suspend fun getAllRulesOnce(): List<RecurringRuleEntity>
+
+    @Query("SELECT * FROM recurring_rules WHERE profileId = :profileId")
+    suspend fun getRulesForProfileOnce(profileId: String): List<RecurringRuleEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(rule: RecurringRuleEntity): Long
@@ -152,6 +181,9 @@ interface SavingsGoalDao {
 
     @Query("SELECT * FROM savings_goals ORDER BY createdAtMillis DESC")
     suspend fun getAllGoalsOnce(): List<SavingsGoalEntity>
+
+    @Query("SELECT * FROM savings_goals WHERE profileId = :profileId ORDER BY createdAtMillis DESC")
+    suspend fun getGoalsForProfileOnce(profileId: String): List<SavingsGoalEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(goal: SavingsGoalEntity): Long

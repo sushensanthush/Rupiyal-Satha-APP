@@ -163,7 +163,19 @@ data class AppStrings(
     val profileRoleLabel: String,
     val profileColorLabel: String,
     val memberLabel: String,
-    val deleteProfileConfirm: String
+    val deleteProfileConfirm: String,
+    // Budget Threshold Service & Profile Local Folder Export
+    val budgetAlertNotificationTitleTemplate: String,
+    val budgetAlertWarningBodyTemplate: String,
+    val budgetAlertExceededBodyTemplate: String,
+    val defaultBudgetThresholdLabel: String,
+    val saveCsvToFolder: String,
+    val saveJsonToFolder: String,
+    val chooseOtherFolder: String,
+    val localOnlyBadge: String,
+    val activeProfileExportTemplate: String,
+    val savedToFolderTemplate: String,
+    val checkBudgetAlertsAction: String
 ) {
     fun timeframeLabel(period: TimeframePeriod): String = when (period) {
         TimeframePeriod.DAILY -> daily
@@ -528,7 +540,18 @@ fun englishStrings(): AppStrings = AppStrings(
     profileRoleLabel = "Relationship",
     profileColorLabel = "Badge Color",
     memberLabel = "Profile",
-    deleteProfileConfirm = "Delete this profile? Their transactions and goals will safely move to Me."
+    deleteProfileConfirm = "Delete this profile? Their transactions and goals will safely move to Me.",
+    budgetAlertNotificationTitleTemplate = "Budget Alert • {profile}",
+    budgetAlertWarningBodyTemplate = "{cat} spending exceeded 80% ({pct}% — {spent} / {limit}).",
+    budgetAlertExceededBodyTemplate = "{cat} budget exceeded ({pct}% — {spent} / {limit})!",
+    defaultBudgetThresholdLabel = "Predefined Monthly Alert Threshold (80%)",
+    saveCsvToFolder = "Save Profile CSV to Device Folder",
+    saveJsonToFolder = "Save Profile JSON to Device Folder",
+    chooseOtherFolder = "Pick Custom Folder",
+    localOnlyBadge = "100% On-Device • Zero data leaves phone",
+    activeProfileExportTemplate = "Profile: {profile} • {count} transactions",
+    savedToFolderTemplate = "Saved locally: {path}",
+    checkBudgetAlertsAction = "Check 80% Budget Alert"
 )
 
 fun sinhalaStrings(): AppStrings = AppStrings(
@@ -715,7 +738,18 @@ fun sinhalaStrings(): AppStrings = AppStrings(
     profileRoleLabel = "ඥාතිත්වය",
     profileColorLabel = "වර්ණය",
     memberLabel = "පැතිකඩ",
-    deleteProfileConfirm = "මෙම සාමාජිකයා ඉවත් කරන්නද? ඔවුන්ගේ සටහන් 'මම' වෙත මාරු වනු ඇත."
+    deleteProfileConfirm = "මෙම සාමාජිකයා ඉවත් කරන්නද? ඔවුන්ගේ සටහන් 'මම' වෙත මාරු වනු ඇත.",
+    budgetAlertNotificationTitleTemplate = "අයවැය අවධානය • {profile}",
+    budgetAlertWarningBodyTemplate = "{cat} වියදම 80% සීමාව ඉක්මවා ඇත ({pct}% — {spent} / {limit}).",
+    budgetAlertExceededBodyTemplate = "{cat} මාසික අයවැය සීමාව ඉක්මවා ඇත ({pct}% — {spent} / {limit})!",
+    defaultBudgetThresholdLabel = "පෙරනිමි මාසික අනතුරු ඇඟවීමේ සීමාව (80%)",
+    saveCsvToFolder = "CSV දුරකථන ෆෝල්ඩරයට සුරකින්න",
+    saveJsonToFolder = "JSON දුරකථන ෆෝල්ඩරයට සුරකින්න",
+    chooseOtherFolder = "වෙනත් ෆෝල්ඩරයක් තෝරන්න",
+    localOnlyBadge = "100% දුරකථනයේ පමණි • දත්ත පිටතට නොයයි",
+    activeProfileExportTemplate = "පැතිකඩ: {profile} • ගනුදෙනු {count}",
+    savedToFolderTemplate = "දුරකථනයේ සුරැකිණි: {path}",
+    checkBudgetAlertsAction = "80% අයවැය අනතුරු ඇඟවීම පරීක්ෂා කරන්න"
 )
 
 fun tamilStrings(): AppStrings = AppStrings(
@@ -892,5 +926,16 @@ fun tamilStrings(): AppStrings = AppStrings(
     profileRoleLabel = "உறவுமுறை",
     profileColorLabel = "நிறம்",
     memberLabel = "சுயவிவரம்",
-    deleteProfileConfirm = "இந்த சுயவிவரத்தை நீக்கவா? இவரின் பதிவுகள் 'நான்' என்பதற்கு மாற்றப்படும்."
+    deleteProfileConfirm = "இந்த சுயவிவரத்தை நீக்கவா? இவரின் பதிவுகள் 'நான்' என்பதற்கு மாற்றப்படும்.",
+    budgetAlertNotificationTitleTemplate = "பட்ஜெட் எச்சரிக்கை • {profile}",
+    budgetAlertWarningBodyTemplate = "{cat} செலவு 80% ஐத் தாண்டியது ({pct}% — {spent} / {limit}).",
+    budgetAlertExceededBodyTemplate = "{cat} மாதாந்திர பட்ஜெட் வரம்பை மீறியது ({pct}% — {spent} / {limit})!",
+    defaultBudgetThresholdLabel = "இயல்புநிலை மாதாந்திர எச்சரிக்கை வரம்பு (80%)",
+    saveCsvToFolder = "சுயவிவர CSV-ஐ சாதன கோப்புறையில் சேமி",
+    saveJsonToFolder = "சுயவிவர JSON-ஐ சாதன கோப்புறையில் சேமி",
+    chooseOtherFolder = "வேறு கோப்புறையைத் தேர்ந்தெடு",
+    localOnlyBadge = "100% சாதனத்தில் மட்டும் • தரவு வெளியேறாது",
+    activeProfileExportTemplate = "சுயவிவரம்: {profile} • {count} பதிவுகள்",
+    savedToFolderTemplate = "உள்ளூரில் சேமிக்கப்பட்டது: {path}",
+    checkBudgetAlertsAction = "80% பட்ஜெட் எச்சரிக்கையை சரிபார்"
 )

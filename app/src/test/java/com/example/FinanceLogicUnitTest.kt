@@ -3,6 +3,7 @@ package com.example
 import com.example.data.local.BackupSerializer
 import com.example.data.local.BudgetEntity
 import com.example.data.local.CustomCategoryEntity
+import com.example.data.local.LocalExportStorage
 import com.example.data.local.RecurringRuleEntity
 import com.example.data.local.RupiyalSathaBackup
 import com.example.data.local.SavingsGoalEntity
@@ -14,12 +15,17 @@ import com.example.data.model.FamilyRole
 import com.example.data.model.ProfileIds
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.TransactionType
+import com.example.notifications.BudgetThresholdEvaluator
+import com.example.notifications.ThresholdTier
 import com.example.ui.i18n.stringsFor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 class FinanceLogicUnitTest {
 
@@ -226,6 +232,152 @@ class FinanceLogicUnitTest {
                 SupportedCurrencies.LKR.displayName(lang)
             )
             assertTrue(s.insightTopCategory("Food", 40).contains("40"))
+        }
+    }
+
+    @Test
+    fun budgetThresholdEvaluator_detectsStrictlyOver80PercentAndIsolatesProfiles() {
+        val expenses = listOf(
+            TransactionEntity(
+                id = 1L,
+                title = "Groceries",
+                amountOriginal = 80_000.0,
+                currencyCode = "LKR",
+                amountInLkr = 80_000.0,
+                type = "EXPENSE",
+                categoryId = "food",
+                paymentMethod = "cash",
+                profileId = ProfileIds.DEFAULT_ME
+            ),
+            TransactionEntity(
+                id = 2L,
+                title = "Other Member Expense",
+                amountOriginal = 50_000.0,
+                currencyCode = "LKR",
+                amountInLkr = 50_000.0,
+                type = "EXPENSE",
+                categoryId = "utilities",
+                paymentMethod = "card",
+                profileId = "wife_1"
+            )
+        )
+
+        // Exactly 80.0% of predefined 100,000 LKR should remain SAFE (must exceed 80%)
+        val atExact80 = BudgetThresholdEvaluator.evaluateMonthlyBudgetThreshold(
+            profileId = ProfileIds.DEFAULT_ME,
+            monthExpenses = expenses,
+            profileBudgets = emptyList(),
+            predefinedOverallLimitLkr = 100_000.0
+        )
+        assertEquals(1, atExact80.size)
+        assertEquals(ThresholdTier.SAFE, atExact80.first().tier)
+        assertEquals(80_000.0, atExact80.first().spentInLkr, 0.001)
+
+        // Adding 100 LKR crosses > 80% -> WARNING_80
+        val over80Expenses = expenses + TransactionEntity(
+            id = 3L,
+            title = "Coffee",
+            amountOriginal = 100.0,
+            currencyCode = "LKR",
+            amountInLkr = 100.0,
+            type = "EXPENSE",
+            categoryId = "food",
+            paymentMethod = "cash",
+            profileId = ProfileIds.DEFAULT_ME
+        )
+        val foodBudget = BudgetEntity(
+            categoryId = "food",
+            limitAmountOriginal = 80_000.0,
+            currencyCode = "LKR",
+            limitInLkr = 80_000.0,
+            profileId = ProfileIds.DEFAULT_ME
+        )
+        val over80Alerts = BudgetThresholdEvaluator.evaluateMonthlyBudgetThreshold(
+            profileId = ProfileIds.DEFAULT_ME,
+            monthExpenses = over80Expenses,
+            profileBudgets = listOf(foodBudget),
+            predefinedOverallLimitLkr = 100_000.0
+        )
+        val overallAlert = over80Alerts.first { it.categoryId == "ALL" }
+        val foodAlert = over80Alerts.first { it.categoryId == "food" }
+        assertEquals(ThresholdTier.WARNING_80, overallAlert.tier)
+        assertEquals(ThresholdTier.EXCEEDED_100, foodAlert.tier)
+
+        // Combined ALL profile sees both Me + Wife expenses (130,100 > 100,000)
+        val combinedAlerts = BudgetThresholdEvaluator.evaluateMonthlyBudgetThreshold(
+            profileId = ProfileIds.ALL,
+            monthExpenses = over80Expenses,
+            profileBudgets = emptyList(),
+            predefinedOverallLimitLkr = 100_000.0
+        )
+        assertEquals(130_100.0, combinedAlerts.first().spentInLkr, 0.001)
+        assertEquals(ThresholdTier.EXCEEDED_100, combinedAlerts.first().tier)
+    }
+
+    @Test
+    fun localExportStorage_writesProfileCsvAndJsonStrictlyToLocalFolder() {
+        val tempDir: File = Files.createTempDirectory("rupiyal_export_test").toFile()
+        try {
+            val wife = UserProfileEntity(
+                id = "wife_1",
+                name = "Amaya",
+                roleKey = FamilyRole.WIFE.key
+            )
+            val wifeTx = TransactionEntity(
+                id = 11L,
+                title = "Salon & Spa",
+                amountOriginal = 4200.0,
+                currencyCode = "LKR",
+                amountInLkr = 4200.0,
+                type = "EXPENSE",
+                categoryId = "personal",
+                paymentMethod = "lanka_qr",
+                profileId = "wife_1"
+            )
+
+            val csvContent = BackupSerializer.toCsv(listOf(wifeTx), mapOf(wife.id to wife))
+            val csvName = LocalExportStorage.buildExportFileName(wife.name, "csv", timestampMillis = 1700000000000L)
+            assertTrue(csvName.startsWith("rupiyal_satha_amaya_"))
+            assertTrue(csvName.endsWith(".csv"))
+
+            val csvSaved = LocalExportStorage.writeToDirectory(tempDir, csvName, csvContent, recordCount = 1)
+            val csvFile = File(csvSaved.folderDisplayPath)
+            assertTrue(csvFile.exists())
+            val readCsv = csvFile.readText(Charsets.UTF_8)
+            assertTrue(readCsv.contains("Salon & Spa"))
+            assertFalse(readCsv.contains("Legacy Coffee"))
+
+            val jsonContent = BackupSerializer.toJson(
+                RupiyalSathaBackup(userProfiles = listOf(wife), transactions = listOf(wifeTx))
+            )
+            val jsonName = LocalExportStorage.buildExportFileName(wife.name, "json", timestampMillis = 1700000000000L)
+            val jsonSaved = LocalExportStorage.writeToDirectory(tempDir, jsonName, jsonContent, recordCount = 1)
+            val jsonFile = File(jsonSaved.folderDisplayPath)
+            assertTrue(jsonFile.exists())
+            val decoded = BackupSerializer.fromJson(jsonFile.readText(Charsets.UTF_8))
+            assertNotNull(decoded)
+            assertEquals(1, decoded!!.transactions.size)
+            assertEquals("wife_1", decoded.transactions.first().profileId)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun allLanguages_includeLocalizedBudgetAlertsAndLocalExportLabels() {
+        val en = stringsFor(AppLanguage.ENGLISH)
+        AppLanguage.entries.forEach { lang ->
+            val s = stringsFor(lang)
+            assertTrue(s.budgetAlertNotificationTitleTemplate.contains("{profile}"))
+            assertTrue(s.budgetAlertWarningBodyTemplate.contains("{cat}"))
+            assertTrue(s.budgetAlertExceededBodyTemplate.contains("{limit}"))
+            assertTrue(s.saveCsvToFolder.isNotBlank())
+            assertTrue(s.saveJsonToFolder.isNotBlank())
+            assertTrue(s.localOnlyBadge.isNotBlank())
+            if (lang != AppLanguage.ENGLISH) {
+                assertNotEquals(en.saveCsvToFolder, s.saveCsvToFolder)
+                assertNotEquals(en.localOnlyBadge, s.localOnlyBadge)
+            }
         }
     }
 }

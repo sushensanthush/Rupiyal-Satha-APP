@@ -110,6 +110,8 @@ fun PlanScreen(
     onToggleDailyReminder: (enabled: Boolean, hour: Int, minute: Int, title: String, body: String) -> Unit,
     onSendTestReminder: (title: String, body: String) -> Unit,
     onPermissionNeeded: (String) -> Unit,
+    onSavePredefinedBudget: (amountOriginal: Double, currencyCode: String) -> Unit,
+    onCheckBudgetAlertsNow: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
@@ -117,6 +119,7 @@ fun PlanScreen(
     val displayCurrency = uiState.preferences.displayCurrency
     val rates = uiState.ratesLkrPerUnit
 
+    val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Budgets, 1 = Save Up, 2 = Recurring
     var showBudgetDialog by remember { mutableStateOf(false) }
     var editingRecurring by remember { mutableStateOf<RecurringRuleEntity?>(null) }
@@ -124,6 +127,16 @@ fun PlanScreen(
     var editingGoal by remember { mutableStateOf<SavingsGoalEntity?>(null) }
     var showGoalDialog by remember { mutableStateOf(false) }
     var contributingGoal by remember { mutableStateOf<SavingsGoalEntity?>(null) }
+
+    val budgetAlertPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            onCheckBudgetAlertsNow()
+        } else {
+            onPermissionNeeded(strings.permissionNeededMsg)
+        }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -176,6 +189,107 @@ fun PlanScreen(
 
         when (selectedTab) {
             0 -> {
+                item {
+                    val hasExplicitOverallBudget = uiState.budgetProgress.any { it.budget.categoryId == "ALL" }
+                    val activeLimitLkr = uiState.budgetProgress
+                        .firstOrNull { it.budget.categoryId == "ALL" }
+                        ?.limitInLkr
+                        ?: uiState.preferences.predefinedMonthlyBudgetLkr
+                    val currentMonthExpensesLkr = remember(uiState.allTransactions) {
+                        val (mStart, mEnd) = com.example.notifications.BudgetThresholdEvaluator.currentMonthBoundsMillis()
+                        uiState.allTransactions
+                            .filter { it.transactionType == TransactionType.EXPENSE && it.timestampMillis in mStart until mEnd }
+                            .sumOf { it.amountInLkr }
+                    }
+                    val ratio = (currentMonthExpensesLkr / activeLimitLkr.coerceAtLeast(1.0)).toFloat()
+                    val thresholdExceeded = currentMonthExpensesLkr > activeLimitLkr * 0.80
+                    val thresholdColor = when {
+                        currentMonthExpensesLkr >= activeLimitLkr -> financeColors.expense
+                        thresholdExceeded -> financeColors.warning
+                        else -> financeColors.income
+                    }
+                    val spentFormatted = SupportedCurrencies.formatAmount(currentMonthExpensesLkr, displayCurrency, rates, strings.language)
+                    val limitFormatted = SupportedCurrencies.formatAmount(activeLimitLkr, displayCurrency, rates, strings.language)
+
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        border = BorderStroke(1.dp, thresholdColor.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.NotificationsActive,
+                                        contentDescription = null,
+                                        tint = thresholdColor,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        text = if (hasExplicitOverallBudget) strings.overallMonthlyBudget else strings.defaultBudgetThresholdLabel,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
+                                Text(
+                                    text = "${(ratio * 100f).toInt()}%",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = thresholdColor
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { ratio.coerceIn(0f, 1f) },
+                                color = thresholdColor,
+                                trackColor = thresholdColor.copy(alpha = 0.16f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(50))
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "$spentFormatted / $limitFormatted",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.9f)
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        if (ReminderScheduler.hasNotificationPermission(context) ||
+                                            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                                        ) {
+                                            onCheckBudgetAlertsNow()
+                                        } else {
+                                            budgetAlertPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.testTag("check_budget_alert_button")
+                                ) {
+                                    Text(strings.checkBudgetAlertsAction, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item {
                     Button(
                         onClick = { showBudgetDialog = true },
@@ -638,6 +752,9 @@ fun PlanScreen(
             activeProfileId = uiState.activeProfileId,
             onSave = { catId, amount, curr, profId ->
                 onSaveBudget(catId, amount, curr, profId)
+                if (catId == "ALL") {
+                    onSavePredefinedBudget(amount, curr)
+                }
                 showBudgetDialog = false
             },
             onDismiss = { showBudgetDialog = false }

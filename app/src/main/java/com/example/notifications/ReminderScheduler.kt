@@ -32,20 +32,29 @@ class ReminderReceiver : BroadcastReceiver() {
 
 object ReminderScheduler {
     private const val CHANNEL_ID = "rupiyal_satha_reminders"
+    private const val CHANNEL_ID_BUDGET_ALERTS = "rupiyal_satha_budget_alerts"
     private const val NOTIFICATION_ID_DAILY = 1001
     private const val REQUEST_CODE_DAILY = 2001
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channel = NotificationChannel(
+            val reminderChannel = NotificationChannel(
                 CHANNEL_ID,
                 "Savings & Expense Reminders",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "Daily expense logging and Save-Up goal reminders"
             }
-            manager.createNotificationChannel(channel)
+            val budgetChannel = NotificationChannel(
+                CHANNEL_ID_BUDGET_ALERTS,
+                "Budget Threshold Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Alerts when monthly spending exceeds 80% of a budget limit"
+            }
+            manager.createNotificationChannel(reminderChannel)
+            manager.createNotificationChannel(budgetChannel)
         }
     }
 
@@ -61,6 +70,40 @@ object ReminderScheduler {
     }
 
     fun showNotificationNow(context: Context, title: String, body: String, notificationId: Int = NOTIFICATION_ID_DAILY) {
+        postNotification(
+            context = context,
+            channelId = CHANNEL_ID,
+            priority = NotificationCompat.PRIORITY_DEFAULT,
+            title = title,
+            body = body,
+            notificationId = notificationId
+        )
+    }
+
+    fun showBudgetAlertNotification(
+        context: Context,
+        title: String,
+        body: String,
+        notificationId: Int
+    ) {
+        postNotification(
+            context = context,
+            channelId = CHANNEL_ID_BUDGET_ALERTS,
+            priority = NotificationCompat.PRIORITY_HIGH,
+            title = title,
+            body = body,
+            notificationId = notificationId
+        )
+    }
+
+    private fun postNotification(
+        context: Context,
+        channelId: String,
+        priority: Int,
+        title: String,
+        body: String,
+        notificationId: Int
+    ) {
         if (!hasNotificationPermission(context)) return
         ensureChannel(context)
 
@@ -69,17 +112,17 @@ object ReminderScheduler {
         }
         val contentPendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            notificationId,
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_rupiyal_satha_icon)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(priority)
             .setContentIntent(contentPendingIntent)
             .setAutoCancel(true)
             .build()

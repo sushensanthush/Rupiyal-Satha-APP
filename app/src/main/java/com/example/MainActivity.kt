@@ -81,9 +81,6 @@ import com.example.ui.screens.TransactionEditorSheet
 import com.example.ui.theme.MintAccentLight
 import com.example.ui.theme.RupiyalSathaTheme
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 enum class MainDestination(
     val route: String,
@@ -224,7 +221,11 @@ fun RupiyalSathaApp(
                     MessageKey.DELETED -> strings.msgDeleted
                     MessageKey.RATES_UPDATED -> strings.msgRatesUpdated
                     MessageKey.RATES_OFFLINE -> strings.msgRatesOffline
-                    MessageKey.EXPORT_SUCCESS -> strings.msgExportSuccess
+                    MessageKey.EXPORT_SUCCESS -> if (event.detail.isNotBlank()) {
+                        strings.savedToFolderTemplate.replace("{path}", event.detail)
+                    } else {
+                        strings.msgExportSuccess
+                    }
                     MessageKey.RESTORE_SUCCESS -> strings.msgRestoreSuccess
                     MessageKey.ACTION_FAILED -> strings.msgActionFailed
                     MessageKey.REMINDER_ENABLED -> strings.msgReminderEnabled
@@ -283,13 +284,13 @@ fun RupiyalSathaApp(
                         onPermissionNeeded = { msg ->
                             coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
                         },
-                        onExportCsv = {
-                            val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                            exportCsvLauncher.launch("rupiyal_satha_$stamp.csv")
+                        onExportCsvToFolder = viewModel::exportProfileCsvToDeviceFolder,
+                        onExportJsonToFolder = viewModel::exportProfileJsonToDeviceFolder,
+                        onPickCsvFolder = {
+                            exportCsvLauncher.launch(viewModel.buildExportFileName("csv"))
                         },
-                        onExportJson = {
-                            val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                            exportJsonLauncher.launch("rupiyal_satha_backup_$stamp.json")
+                        onPickJsonFolder = {
+                            exportJsonLauncher.launch(viewModel.buildExportFileName("json"))
                         },
                         onRestoreJson = {
                             restoreJsonLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
@@ -432,7 +433,9 @@ fun RupiyalSathaApp(
                                             onSendTestReminder = viewModel::sendTestReminder,
                                             onPermissionNeeded = { msg ->
                                                 coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
-                                            }
+                                            },
+                                            onSavePredefinedBudget = viewModel::savePredefinedMonthlyBudget,
+                                            onCheckBudgetAlertsNow = viewModel::checkActiveProfileBudgetAlertNow
                                         )
                                     }
                                 }
