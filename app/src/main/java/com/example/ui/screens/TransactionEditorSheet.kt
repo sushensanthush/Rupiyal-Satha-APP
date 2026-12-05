@@ -21,15 +21,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -76,6 +80,9 @@ fun TransactionEditorSheet(
     customCategories: List<CustomCategoryEntity>,
     userProfiles: List<UserProfileEntity>,
     activeProfileId: String,
+    lastSyncWasLive: Boolean = false,
+    isSyncingRates: Boolean = false,
+    onRefreshRates: () -> Unit = {},
     onAddCustomCategory: (name: String, type: TransactionType) -> String,
     onDeleteCustomCategory: (id: String) -> Unit,
     onSave: (
@@ -223,15 +230,122 @@ fun TransactionEditorSheet(
                     .testTag("tx_amount_input")
             )
 
-            // Live LKR Conversion Preview when entering non-LKR currency
+            // Live DataStore-Backed Currency Conversion Card
             val parsedPreview = amountText.toDoubleOrNull()
-            if (parsedPreview != null && parsedPreview > 0.0 && currencyCode != "LKR") {
-                val lkrPreview = SupportedCurrencies.convertToLkr(parsedPreview, currencyCode, ratesLkrPerUnit)
-                Text(
-                    text = "≈ ${SupportedCurrencies.formatRawCurrency(lkrPreview, SupportedCurrencies.LKR, strings.language)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = financeColors.accentText
+            val showConversionCard = !currencyCode.equals("LKR", ignoreCase = true) ||
+                !currencyCode.equals(defaultCurrencyCode, ignoreCase = true)
+            if (showConversionCard) {
+                val targetCode = if (currencyCode.equals(defaultCurrencyCode, ignoreCase = true)) {
+                    "LKR"
+                } else {
+                    defaultCurrencyCode
+                }
+                val directRate = SupportedCurrencies.exchangeRateBetween(
+                    fromCurrencyCode = currencyCode,
+                    toCurrencyCode = targetCode,
+                    ratesLkrPerUnit = ratesLkrPerUnit
                 )
+                val targetSpec = SupportedCurrencies.byCode(targetCode)
+                val rateLabel = "1 $currencyCode = ${
+                    SupportedCurrencies.formatRawCurrency(directRate, targetSpec, strings.language)
+                }"
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, financeColors.accent.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("tx_conversion_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CurrencyExchange,
+                                    contentDescription = null,
+                                    tint = financeColors.accentText,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = rateLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = financeColors.accentText
+                                )
+                            }
+
+                            if (parsedPreview != null && parsedPreview > 0.0) {
+                                val convertedPrimary = SupportedCurrencies.convertBetween(
+                                    amount = parsedPreview,
+                                    fromCurrencyCode = currencyCode,
+                                    toCurrencyCode = targetCode,
+                                    ratesLkrPerUnit = ratesLkrPerUnit
+                                )
+                                val primaryFormatted = SupportedCurrencies.formatRawCurrency(
+                                    amount = convertedPrimary,
+                                    spec = targetSpec,
+                                    language = strings.language
+                                )
+                                Text(
+                                    text = "≈ $primaryFormatted",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.testTag("tx_converted_amount_text")
+                                )
+
+                                if (!currencyCode.equals("LKR", ignoreCase = true) && !targetCode.equals("LKR", ignoreCase = true)) {
+                                    val lkrNormalized = SupportedCurrencies.convertToLkr(parsedPreview, currencyCode, ratesLkrPerUnit)
+                                    Text(
+                                        text = "≈ ${SupportedCurrencies.formatRawCurrency(lkrNormalized, SupportedCurrencies.LKR, strings.language)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = if (lastSyncWasLive) strings.rateAttribution else strings.usingOfflineRates,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = onRefreshRates,
+                            enabled = !isSyncingRates,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("tx_refresh_rates_button")
+                        ) {
+                            if (isSyncingRates) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = strings.syncLiveRates,
+                                    tint = financeColors.accentText
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             // Entry Currency Selector (FlowRow avoids ModalBottomSheet horizontal gesture lock)

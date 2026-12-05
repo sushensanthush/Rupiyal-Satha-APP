@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.AppLanguage
 import com.example.data.model.ProfileIds
+import com.example.data.model.SupportedCurrencies
 import com.example.data.model.ThemePreference
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -29,7 +30,8 @@ data class UserPreferences(
     val reminderHour: Int = 20,
     val reminderMinute: Int = 0,
     val activeProfileId: String = ProfileIds.DEFAULT_ME,
-    val predefinedMonthlyBudgetLkr: Double = DEFAULT_PREDEFINED_MONTHLY_BUDGET_LKR
+    val predefinedMonthlyBudgetLkr: Double = DEFAULT_PREDEFINED_MONTHLY_BUDGET_LKR,
+    val exchangeRatesLkrPerUnit: Map<String, Double> = SupportedCurrencies.all.associate { it.code to it.defaultLkrPerUnit }
 ) {
     companion object {
         const val DEFAULT_PREDEFINED_MONTHLY_BUDGET_LKR = 100_000.0
@@ -50,6 +52,9 @@ class UserPreferencesRepository(private val context: Context) {
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
         val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
         val PREDEFINED_MONTHLY_BUDGET_LKR = doublePreferencesKey("predefined_monthly_budget_lkr")
+
+        fun fxRateKey(currencyCode: String): Preferences.Key<Double> =
+            doublePreferencesKey("fx_rate_${currencyCode.uppercase()}")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -60,6 +65,8 @@ class UserPreferencesRepository(private val context: Context) {
         val theme = runCatching {
             ThemePreference.valueOf(prefs[Keys.THEME_PREFERENCE] ?: ThemePreference.LIGHT.name)
         }.getOrDefault(ThemePreference.LIGHT)
+
+        val storedRates = extractRatesMap(prefs)
 
         UserPreferences(
             language = language,
@@ -74,8 +81,55 @@ class UserPreferencesRepository(private val context: Context) {
             activeProfileId = prefs[Keys.ACTIVE_PROFILE_ID] ?: ProfileIds.DEFAULT_ME,
             predefinedMonthlyBudgetLkr = prefs[Keys.PREDEFINED_MONTHLY_BUDGET_LKR]
                 ?.takeIf { it > 0.0 }
-                ?: UserPreferences.DEFAULT_PREDEFINED_MONTHLY_BUDGET_LKR
+                ?: UserPreferences.DEFAULT_PREDEFINED_MONTHLY_BUDGET_LKR,
+            exchangeRatesLkrPerUnit = storedRates
         )
+    }
+
+    val storedExchangeRates: Flow<Map<String, Double>> = context.dataStore.data.map { prefs ->
+        extractRatesMap(prefs)
+    }
+
+    private fun extractRatesMap(prefs: Preferences): Map<String, Double> {
+        val map = SupportedCurrencies.all.associate { it.code to it.defaultLkrPerUnit }.toMutableMap()
+        SupportedCurrencies.all.forEach { spec ->
+            val stored = prefs[Keys.fxRateKey(spec.code)]
+            if (stored != null && stored > 0.0) {
+                map[spec.code] = stored
+            }
+        }
+        map["LKR"] = 1.0
+        return map
+    }
+
+    suspend fun saveExchangeRates(
+        ratesLkrPerUnit: Map<String, Double>,
+        timestampMillis: Long,
+        wasLive: Boolean
+    ) {
+        context.dataStore.edit { prefs ->
+            SupportedCurrencies.all.forEach { spec ->
+                val value = if (spec.code == "LKR") {
+                    1.0
+                } else {
+                    ratesLkrPerUnit[spec.code]?.takeIf { it > 0.0 }
+                }
+                if (value != null && value > 0.0) {
+                    prefs[Keys.fxRateKey(spec.code)] = value
+                }
+            }
+            prefs[Keys.LAST_RATE_SYNC] = timestampMillis
+            prefs[Keys.LAST_SYNC_WAS_LIVE] = wasLive
+        }
+    }
+
+    suspend fun saveSingleExchangeRate(currencyCode: String, lkrPerUnit: Double) {
+        if (lkrPerUnit <= 0.0) return
+        context.dataStore.edit { prefs ->
+            prefs[Keys.fxRateKey(currencyCode)] = if (currencyCode.equals("LKR", ignoreCase = true)) 1.0 else lkrPerUnit
+            prefs[Keys.LAST_RATE_SYNC] = System.currentTimeMillis()
+            prefs[Keys.LAST_SYNC_WAS_LIVE] = false
+        }
     }
 
     suspend fun setLanguage(language: AppLanguage) {

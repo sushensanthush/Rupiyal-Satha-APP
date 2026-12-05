@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.data.model.SupportedCurrencies
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import okhttp3.OkHttpClient
@@ -15,6 +16,27 @@ data class ExchangeRateResponse(
     @Json(name = "time_last_update_unix") val timeLastUpdateUnix: Long? = null,
     val rates: Map<String, Double> = emptyMap()
 )
+
+object ExchangeRateMapper {
+    /**
+     * Converts Retrofit API rates (base LKR -> 1 LKR in foreign units)
+     * into normalized LKR-per-1-unit rates for all supported currencies.
+     */
+    fun parseLkrPerUnitRates(rawRates: Map<String, Double>): Map<String, Double> {
+        val result = linkedMapOf<String, Double>()
+        SupportedCurrencies.all.forEach { spec ->
+            if (spec.code == "LKR") {
+                result["LKR"] = 1.0
+            } else {
+                val perLkr = rawRates[spec.code]
+                if (perLkr != null && perLkr > 0.0 && perLkr.isFinite()) {
+                    result[spec.code] = 1.0 / perLkr
+                }
+            }
+        }
+        return result
+    }
+}
 
 interface ExchangeRateApi {
     @GET("v6/latest/LKR")

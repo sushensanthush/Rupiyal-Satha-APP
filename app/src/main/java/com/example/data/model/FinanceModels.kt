@@ -262,4 +262,24 @@ object SupportedCurrencies {
         val lkrPerUnit = ratesLkrPerUnit[spec.code]?.takeIf { it > 0.0 } ?: spec.defaultLkrPerUnit
         return originalAmount * lkrPerUnit
     }
+
+    fun convertBetween(
+        amount: Double,
+        fromCurrencyCode: String,
+        toCurrencyCode: String,
+        ratesLkrPerUnit: Map<String, Double>
+    ): Double {
+        if (fromCurrencyCode.equals(toCurrencyCode, ignoreCase = true)) return amount
+        val inLkr = convertToLkr(amount, fromCurrencyCode, ratesLkrPerUnit)
+        val targetSpec = byCode(toCurrencyCode)
+        val targetLkrPerUnit = ratesLkrPerUnit[targetSpec.code]?.takeIf { it > 0.0 }
+            ?: targetSpec.defaultLkrPerUnit
+        return inLkr / targetLkrPerUnit
+    }
+
+    fun exchangeRateBetween(
+        fromCurrencyCode: String,
+        toCurrencyCode: String,
+        ratesLkrPerUnit: Map<String, Double>
+    ): Double = convertBetween(1.0, fromCurrencyCode, toCurrencyCode, ratesLkrPerUnit)
 }

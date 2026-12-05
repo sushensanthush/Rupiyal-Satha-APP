@@ -25,9 +25,10 @@ import com.example.data.model.RecurringFrequency
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.ThemePreference
 import com.example.data.remote.ExchangeRateApi
+import com.example.data.remote.ExchangeRateMapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
@@ -56,11 +57,20 @@ class FinanceRepository(
     val savingsGoals: Flow<List<SavingsGoalEntity>> = savingsGoalDao.observeAllGoals()
     val userPreferences: Flow<UserPreferences> = preferencesRepository.preferences
 
-    val exchangeRatesMap: Flow<Map<String, Double>> = exchangeRateDao.observeAllRates().map { list ->
+    val exchangeRatesMap: Flow<Map<String, Double>> = combine(
+        preferencesRepository.storedExchangeRates,
+        exchangeRateDao.observeAllRates()
+    ) { dataStoreRates, roomRates ->
         val map = SupportedCurrencies.all.associate { it.code to it.defaultLkrPerUnit }.toMutableMap()
-        list.forEach { rate ->
+        roomRates.forEach { rate ->
             if (rate.lkrPerUnit > 0.0) {
                 map[rate.currencyCode] = rate.lkrPerUnit
+            }
+        }
+        // DataStore rates written by DailyExchangeRateService / custom edits take priority
+        dataStoreRates.forEach { (code, rate) ->
+            if (rate > 0.0 && rate != SupportedCurrencies.byCode(code).defaultLkrPerUnit) {
+                map[code] = rate
             }
         }
         map["LKR"] = 1.0
@@ -242,6 +252,7 @@ class FinanceRepository(
 
     suspend fun saveCustomRate(currencyCode: String, lkrPerUnit: Double) = withContext(Dispatchers.IO) {
         if (lkrPerUnit <= 0.0) return@withContext
+        preferencesRepository.saveSingleExchangeRate(currencyCode, lkrPerUnit)
         exchangeRateDao.upsertAll(
             listOf(
                 ExchangeRateEntity(
@@ -259,26 +270,22 @@ class FinanceRepository(
         try {
             val response = exchangeRateApi.getLatestLkrRates()
             if (response.result.equals("success", ignoreCase = true) && response.rates.isNotEmpty()) {
-                val updatedRates = SupportedCurrencies.all.mapNotNull { spec ->
-                    if (spec.code == "LKR") {
-                        ExchangeRateEntity("LKR", 1.0, now, isLive = true)
-                    } else {
-                        val perLkr = response.rates[spec.code]
-                        if (perLkr != null && perLkr > 0.0) {
-                            ExchangeRateEntity(
-                                currencyCode = spec.code,
-                                lkrPerUnit = 1.0 / perLkr,
-                                updatedAtMillis = now,
-                                isLive = true
-                            )
-                        } else {
-                            null
-                        }
+                val parsedRates = ExchangeRateMapper.parseLkrPerUnitRates(response.rates)
+                if (parsedRates.isNotEmpty()) {
+                    preferencesRepository.saveExchangeRates(
+                        ratesLkrPerUnit = parsedRates,
+                        timestampMillis = now,
+                        wasLive = true
+                    )
+                    val updatedRates = parsedRates.map { (code, lkrPerUnit) ->
+                        ExchangeRateEntity(
+                            currencyCode = code,
+                            lkrPerUnit = lkrPerUnit,
+                            updatedAtMillis = now,
+                            isLive = true
+                        )
                     }
-                }
-                if (updatedRates.isNotEmpty()) {
                     exchangeRateDao.upsertAll(updatedRates)
-                    preferencesRepository.updateRateSyncStatus(now, wasLive = true)
                     return@withContext true
                 }
             }

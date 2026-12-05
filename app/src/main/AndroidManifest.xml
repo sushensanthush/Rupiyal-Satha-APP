@@ -34,6 +34,14 @@
         <service
             android:name=".notifications.BudgetMonitorService"
             android:exported="false" />
+
+        <receiver
+            android:name=".data.remote.DailyExchangeRateReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".data.remote.DailyExchangeRateService"
+            android:exported="false" />
     </application>
 
 </manifest>

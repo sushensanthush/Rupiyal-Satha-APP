@@ -15,6 +15,8 @@ import com.example.data.model.FamilyRole
 import com.example.data.model.ProfileIds
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.TransactionType
+import com.example.data.remote.DailyExchangeRateScheduler
+import com.example.data.remote.ExchangeRateMapper
 import com.example.notifications.BudgetThresholdEvaluator
 import com.example.notifications.ThresholdTier
 import com.example.ui.i18n.stringsFor
@@ -379,5 +381,42 @@ class FinanceLogicUnitTest {
                 assertNotEquals(en.localOnlyBadge, s.localOnlyBadge)
             }
         }
+    }
+
+    @Test
+    fun exchangeRateMapperAndCrossCurrencyConversion_workAccurately() {
+        val rawApiRates = mapOf(
+            "LKR" to 1.0,
+            "USD" to 0.0033333333333333335, // 1 USD = 300 LKR
+            "EUR" to 0.003125,              // 1 EUR = 320 LKR
+            "GBP" to 0.0,                   // invalid zero rate ignored
+            "AUD" to -0.005                 // negative rate ignored
+        )
+        val parsed = ExchangeRateMapper.parseLkrPerUnitRates(rawApiRates)
+        assertEquals(1.0, parsed["LKR"]!!, 0.0001)
+        assertEquals(300.0, parsed["USD"]!!, 0.01)
+        assertEquals(320.0, parsed["EUR"]!!, 0.01)
+        assertFalse(parsed.containsKey("GBP"))
+        assertFalse(parsed.containsKey("AUD"))
+
+        // Cross-currency conversion: 16 USD (at 300 LKR) = 4,800 LKR = 15 EUR (at 320 LKR)
+        val usdToEur = SupportedCurrencies.convertBetween(16.0, "USD", "EUR", parsed)
+        assertEquals(15.0, usdToEur, 0.001)
+
+        val lkrToUsd = SupportedCurrencies.convertBetween(6000.0, "LKR", "USD", parsed)
+        assertEquals(20.0, lkrToUsd, 0.001)
+
+        val unitRateUsdToEur = SupportedCurrencies.exchangeRateBetween("USD", "EUR", parsed)
+        assertEquals(300.0 / 320.0, unitRateUsdToEur, 0.0001)
+
+        val now = 1_750_000_000_000L
+        assertTrue(DailyExchangeRateScheduler.isDailyRefreshDue(0L, now))
+        assertFalse(DailyExchangeRateScheduler.isDailyRefreshDue(now - 60_000L, now))
+        assertTrue(
+            DailyExchangeRateScheduler.isDailyRefreshDue(
+                now - DailyExchangeRateScheduler.DAILY_INTERVAL_MILLIS,
+                now
+            )
+        )
     }
 }

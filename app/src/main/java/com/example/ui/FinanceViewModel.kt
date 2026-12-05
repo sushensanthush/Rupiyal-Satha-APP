@@ -24,6 +24,8 @@ import com.example.data.model.SupportedCurrencies
 import com.example.data.model.ThemePreference
 import com.example.data.model.TimeframePeriod
 import com.example.data.model.TransactionType
+import com.example.data.remote.DailyExchangeRateScheduler
+import com.example.data.remote.DailyExchangeRateService
 import com.example.data.remote.ExchangeRateApi
 import com.example.data.repository.FinanceRepository
 import com.example.notifications.BudgetMonitorService
@@ -155,11 +157,14 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
             repository.ensureDefaultProfileSeeded()
             repository.ensureDefaultRatesSeeded()
             preferencesRepo.preferences.collect { prefs ->
+                val app = getApplication<Application>()
                 if (prefs.autoFetchRates) {
-                    val twelveHoursMs = 12L * 60L * 60L * 1000L
-                    if (System.currentTimeMillis() - prefs.lastRateSyncMillis > twelveHoursMs) {
-                        syncRatesInternal(showToast = false)
+                    DailyExchangeRateScheduler.scheduleDailySync(app)
+                    if (DailyExchangeRateScheduler.isDailyRefreshDue(prefs.lastRateSyncMillis)) {
+                        DailyExchangeRateService.startSync(app, force = false)
                     }
+                } else {
+                    DailyExchangeRateScheduler.cancelDailySync(app)
                 }
                 return@collect
             }
@@ -737,7 +742,16 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun setAutoFetchRates(enabled: Boolean) {
-        viewModelScope.launch { repository.setAutoFetchRates(enabled) }
+        viewModelScope.launch {
+            repository.setAutoFetchRates(enabled)
+            val app = getApplication<Application>()
+            if (enabled) {
+                DailyExchangeRateScheduler.scheduleDailySync(app)
+                DailyExchangeRateService.startSync(app, force = true)
+            } else {
+                DailyExchangeRateScheduler.cancelDailySync(app)
+            }
+        }
     }
 
     fun syncRatesNow() {
