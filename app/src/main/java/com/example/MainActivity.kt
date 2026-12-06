@@ -77,7 +77,7 @@ import com.example.ui.screens.GuideScreen
 import com.example.ui.screens.LedgerScreen
 import com.example.ui.screens.PlanScreen
 import com.example.ui.screens.SettingsScreen
-import com.example.ui.screens.TransactionEditorSheet
+import com.example.ui.screens.TransactionInputScreen
 import com.example.ui.theme.MintAccentLight
 import com.example.ui.theme.RupiyalSathaTheme
 import kotlinx.coroutines.launch
@@ -302,6 +302,28 @@ fun RupiyalSathaApp(
                     )
                 }
 
+                showEditorSheet -> {
+                    TransactionInputScreen(
+                        existing = editingTransaction,
+                        defaultCurrencyCode = uiState.preferences.displayCurrency,
+                        ratesLkrPerUnit = uiState.ratesLkrPerUnit,
+                        customCategories = uiState.customCategories,
+                        userProfiles = uiState.userProfiles,
+                        activeProfileId = uiState.activeProfileId,
+                        lastSyncWasLive = uiState.preferences.lastSyncWasLive,
+                        isSyncingRates = uiState.isSyncingRates,
+                        onRefreshRates = viewModel::syncRatesNow,
+                        onAddCustomCategory = viewModel::addCustomCategory,
+                        onDeleteCustomCategory = viewModel::deleteCustomCategory,
+                        onSave = viewModel::saveTransaction,
+                        onDelete = viewModel::deleteTransaction,
+                        onBack = {
+                            showEditorSheet = false
+                            editingTransaction = null
+                        }
+                    )
+                }
+
                 else -> {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         val useNavRail = maxWidth >= 700.dp
@@ -495,28 +517,6 @@ fun RupiyalSathaApp(
                     onDismiss = {
                         showProfileEditor = false
                         editingProfile = null
-                    }
-                )
-            }
-
-            if (showEditorSheet) {
-                TransactionEditorSheet(
-                    existing = editingTransaction,
-                    defaultCurrencyCode = uiState.preferences.displayCurrency,
-                    ratesLkrPerUnit = uiState.ratesLkrPerUnit,
-                    customCategories = uiState.customCategories,
-                    userProfiles = uiState.userProfiles,
-                    activeProfileId = uiState.activeProfileId,
-                    lastSyncWasLive = uiState.preferences.lastSyncWasLive,
-                    isSyncingRates = uiState.isSyncingRates,
-                    onRefreshRates = viewModel::syncRatesNow,
-                    onAddCustomCategory = viewModel::addCustomCategory,
-                    onDeleteCustomCategory = viewModel::deleteCustomCategory,
-                    onSave = viewModel::saveTransaction,
-                    onDelete = viewModel::deleteTransaction,
-                    onDismiss = {
-                        showEditorSheet = false
-                        editingTransaction = null
                     }
                 )
             }
